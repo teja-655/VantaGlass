@@ -117,12 +117,12 @@
       </Setter>
     </Style>
   </Viewbox.Resources>
-  <Border Width="958" Height="618" Background="#0E0E12" BorderBrush="#47424D" BorderThickness="1" CornerRadius="18">
+  <Border x:Name="RootPlate" Width="958" Height="618" Background="#0E0E12" BorderBrush="#47424D" BorderThickness="1" CornerRadius="18">
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="198"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <Border Background="#141419" BorderThickness="0,0,1,0" BorderBrush="#2B2932" CornerRadius="17,0,0,17">
+      <Border x:Name="SidePlate" Background="#141419" BorderThickness="0,0,1,0" BorderBrush="#2B2932" CornerRadius="17,0,0,17">
         <Grid>
-          <Canvas Width="196" Height="74" VerticalAlignment="Bottom" IsHitTestVisible="False">
+          <Canvas x:Name="Horizon" Width="196" Height="74" VerticalAlignment="Bottom" IsHitTestVisible="False">
             <Path Data="M 1,57 L 1,0 L 196,0 L 196,74 L 18,74 A 17,17 0 0 1 1,57 Z">
               <Path.Fill>
                 <RadialGradientBrush Center="0.5,1.1" GradientOrigin="0.5,1.1" RadiusX="0.60" RadiusY="1.10">
@@ -140,7 +140,7 @@
             </StackPanel>
             <TextBlock Style="{StaticResource GroupLabel}">LIBRARY</TextBlock>
             <StackPanel x:Name="Sources"/>
-            <TextBlock Style="{StaticResource GroupLabel}">FOLDERS</TextBlock>
+            <TextBlock x:Name="FolderLabel" Style="{StaticResource GroupLabel}">FOLDERS</TextBlock>
             <StackPanel x:Name="Folders"/>
           </StackPanel>
         </Grid>

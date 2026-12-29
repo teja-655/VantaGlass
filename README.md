@@ -1,91 +1,92 @@
-# VantaGlass
+# VantaGlass 2.0
 
-A dark desktop studio for Windows 11. Schedule a pair of moving landscapes, blend a glass clock into the scene and reach your apps or music controls without leaving the desktop.
+A Windows desktop studio with large glass clocks, moving wallpapers, a widget library and a customizable island for music and shortcuts. Built in C# and WPF for Windows 11 x64.
 
-**[Download for Windows x64](https://github.com/teja-655/VantaGlass/releases/latest)** · [First launch](#first-launch) · [Customize](#customize-your-desktop) · [Build from source](#build-from-source)
+**[Download the Windows ZIP](https://github.com/teja-655/VantaGlass/releases/latest)** · [See the studio](#explore-all-15-editors) · [Build it yourself](#build-and-verify)
 
-![VantaGlass desktop studio with the Crimson Eclipse wallpaper](docs/studio.png)
+![Choose a large clock and customize day and night independently](docs/clock.png)
 
-## First launch
+## Start here
 
-1. Choose **VantaGlass-1.0.0-win-x64.zip** in the release assets. This is a portable, unsigned build. Windows may show a publisher warning. Review the source or build it yourself if you prefer. The release includes a SHA-256 checksum.
-2. Right-click the ZIP, choose **Extract All** and keep the folder in a permanent location. Open **VantaGlass.exe** beside the **media** and **looks** folders. No administrator account or separate wallpaper app is required.
-3. Click a scene and use **Preview** to watch it inside the studio. Your first launch opens with the desktop off. Exit other wallpaper players before starting the desktop. Avoid using two taskbar or pointer managers together.
-4. **Start desktop** follows the schedule. **Start with this scene** shows your selection until the next switch. Minimize the studio to see the result. Close it while the desktop is running to keep the tray icon.
-5. To run automatically, turn on **Settings → Start at sign-in** after choosing a permanent location. Use **Stop desktop** for a break. Right-click the tray icon and choose **Exit and restore** to leave the app entirely.
+1. Download **VantaGlass-2.0.0-win-x64.zip** from the release assets. It is a portable, unsigned build. Windows may display a publisher warning. A SHA-256 checksum is included on the release page.
+2. Right-click the ZIP, choose **Extract All**, and open **VantaGlass.exe**. Keep the media and looks folders beside it. Move the extracted folder to a permanent location before enabling sign-in.
+3. Open **Glass clock → Edit full screen**. Try Day and Night, drag the time and use the wheel or the + and − buttons to resize it. Save the layout, or press Esc to discard changes.
+4. **Clock only** places the clock over your existing wallpaper. **Start desktop** runs the desktop tools together. To keep a separate wallpaper player, turn off **Settings → Wallpaper player** first or accept the tools-only prompt. Avoid running two taskbar or cursor managers together.
+5. Minimize the studio to see the result. Click the desktop clock for the calendar, drag to reposition it or right-click it to reopen settings. Close the studio while an effect runs to keep its tray icon.
+6. Use **Stop desktop** to stop the suite. If Clock only was enabled independently, switch it off on the clock page. **Exit and restore** in the tray ends the session and releases temporary effects.
 
-The included scene pair uses local time. Midnight Sakura plays from 07:00 to 20:00 and Crimson Eclipse from 20:00 to 07:00. Both are silent 18-second loops at 1920 × 1080 and 20 frames per second. Sakura Crossing is a static alternative.
+### Three ready-made looks
 
-## Customize your desktop
+Go to **Settings → Your data → Load look**. Choose **Midnight Glass** for the large glass day clock, deep crimson night clock, Aurora island and grouped app dock. **Crimson Hours** pairs two silent live scenes with a 24-hour clock. **Quiet Glass** uses still images, a small pearl clock and later weekend hours.
 
-| Open | Try this |
+Use **Save look** to make a .vglass file. Version 2 includes clock faces, sizes, colors, built-in scene IDs, schedule, island styling, named shortcuts and dock preferences. It leaves out local media paths, captions, widget data, app targets, tasks, pins and system permissions. Custom scene slots fall back to included art with confirmation. Importing a look ends manual scene overrides and resumes a scheduled pair. Existing lock sync will follow the new schedule.
+
+## Explore all 15 editors
+
+| Editor | What to try |
 | --- | --- |
-| [Wallpapers](docs/studio.png) | Select a scene and apply it temporarily. Import a local MP4, M4V or WMV with a matching still, or choose a PNG, BMP or JPEG. Keep the originals in place. Removing a scene removes only its link. |
-| [Schedule](docs/schedule.png) | Use the arrows on the day and night cards to cycle through scenes. Enter times in 24-hour format, optionally add weekend hours, then select **Save hours**. **Resume schedule** ends an override early. |
-| [Glass clock](docs/clock.png) | Drag the clock, click the time for a calendar, or right-click to open Studio. Pick a size and accent or follow the scene. Enable a small CPU, RAM and battery monitor on the right. |
-| [Island & taskbar](docs/island.png) | Hover over the top strip or click **Show island**. See the current media session, adjust system volume, open Display settings or jump to apps, focus and the wheel. Choose a glass or solid surface. |
-| [Mouse pointers](docs/pointers.png) | Apply a temporary seven-role set or export multi-size .cur files. Choose **Restore** to reload your saved scheme. For permanent changes, save a scheme yourself in Mouse Properties. |
-| [Focus board](docs/focus.png) | Add tasks with Enter, mark them done and undo a removal. Start a 15–90 minute session. The clock shows the countdown and the wallpaper can automatically pause. Completed sessions reset daily. |
-| [Settings](docs/settings.png) | Tune power use, control sign-in and shortcuts, sync a still lock picture and save or load a look. Choose the inactivity timeout for decorative standby. |
+| [Wallpapers](docs/studio.png) | Drag several local files into Studio, use Import, or enter a direct HTTPS media URL. Filter, search, favorite, pin, reorder and preview scenes. Removing an import removes its link only. |
+| [Display & audio](docs/display.png) | Choose Fill, Fit, Stretch or Center. Rotate, adjust speed from 0.1× to 4× and set brightness, contrast, saturation, hue and sharpness. Set wallpaper volume and auto-mute. Create a 720p or 1080p H.264 copy of a selected video. |
+| [Playlists](docs/playlist.png) | Order scenes, choose a rotation interval, shuffle or match the light and dark Windows app theme. |
+| [Schedule](docs/schedule.png) | Set local day and night times and optional separate weekend hours. An applied scene overrides them until the next switch. Resume schedule ends the override. |
+| [App rules](docs/rules.png) | Pause on battery, in full screen, during focus or while selected apps have focus. Choose applications by name or browse to their executable. |
+| [Glass clock](docs/clock.png) | Choose Glass, Cinema, Analog, Flip, Stack or Outline, with separate day and night faces and colors. Scale from 45% to 275%, constrained to the available screen. Adjust opacity, fonts, seconds, date, caption, secondary time zone, calendar visibility, position and shortcuts. |
+| [Widgets](docs/widgets.png) | Browse 54 widget types in six groups. Add multiple copies, customize each, drag unlocked headers and hide or remove individual widgets. Try notes, progress, weather, countdowns, habits, a calculator, photos or live system information. |
+| [Dynamic island](docs/island.png) | Configure five shapes, surface, motif, glow, size, position, reveal behavior, application exceptions and shortcuts. Use the real media, speaker and supported display brightness controls. |
+| [Taskbar & Start](docs/dock.png) | Pick from six independent dock shapes, adjust corners, tint, size, opacity and auto-hide. Style the VantaGlass launcher and choose an optional native taskbar effect. |
+| [Mouse pointers](docs/pointers.png) | Pick from eight original packs with 17 roles each. Set color, size and animation speed. The arrow, busy and working pointers have 12-frame animations. Try optional click ripples and movement trails. Apply temporarily or export .ani and .cur files. |
+| [Lock & standby](docs/lock.png) | Pick four clock designs, a fixed scene or the current scene, video or still standby, dimming and an idle timer. Confirm separately to synchronize a Windows lock picture. |
+| [Action wheel](docs/wheel.png) | Customize nine slots with app, folder and system shortcuts. Adjust radius, click or dwell behavior and delay. |
+| [Live stats](docs/stats.png) | Select CPU, RAM, GPU, network, disk, power and time. Choose a layout, placement and refresh interval. Unavailable counters are identified. |
+| [Focus board](docs/focus.png) | Add tasks with Enter, undo a deletion and run a 15–90 minute session. Show a desktop countdown, pause wallpaper motion and track completed sessions today. |
+| [Settings](docs/settings.png) | Adjust battery behavior, enable sign-in or keyboard shortcuts, reload the desktop, manage looks and open the local preferences folder. |
 
-![Expanded island with volume, media transport and shortcuts in the studio preview](docs/island.png)
+![Wallpaper library and scene controls](docs/studio.png)
 
-### Make it yours in one step
+## Keyboard and launcher
 
-Open **Settings → Your data → Load look** and select a file from the included **looks** folder.
+Open **App library** to find Desktop shortcuts, Start menu items and supported Store apps. Type to search. Enter opens a selection, Ctrl+D toggles a pin, Ctrl+F shows the search field and F5 refreshes the catalog. The dock displays up to twelve pins.
 
-- **Crimson Hours** uses both live scenes, a 24-hour glass clock, an expandable island and a floating dock.
-- **Quiet Glass** keeps motion off, scales the clock to 75%, uses a pearl accent and starts weekends later.
+Enable global shortcuts in Settings. Hold **Ctrl + Alt** and press a key below while the desktop is active. The tray remains available if a combination is taken.
 
-Use **Save look** to make a shareable .vglass file. It carries built-in scene IDs, schedule times, color and widget choices. It omits personal files, task text, pins, startup preferences and Windows permissions. Custom scene slots are replaced with their bundled defaults after confirmation. Applying a look ends any manual scene override. Existing lock sync, if turned on, follows the new schedule.
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| Space | Action wheel | I | Island |
+| P | Play or pause | M | Mute |
+| Left or Right | Previous or next scene | A | App library |
+| F | Focus board | V | Studio |
+| L | Decorative standby | Win + L by itself | Secure Windows lock |
 
-### App library and action wheel
+**Standby is a visual display. Use Win + L for actual security.** The Windows lock image is a still and may be restricted by your edition or policy. The latest image stays after exiting. You can change it under Windows Settings → Personalization → Lock screen.
 
-The library picks up visible Desktop shortcuts, Start menu items and supported Store apps in the background. Search, press Enter to launch or press **Ctrl+D** to pin. A floating dock can show up to twelve pins. The library leaves files and shortcuts where they are.
+## Playback and compatibility
 
-Optional global shortcuts work while the desktop is running. The tray remains available if another program owns a combination.
+Midnight Sakura runs from 07:00 to 20:00 and Crimson Eclipse from 20:00 to 07:00 by default. Both are 18-second silent loops at 1920 × 1080 and 20 frames per second. Sakura Crossing is a still. Standard imports include PNG, JPEG, BMP and GIF. MP4, M4V, WMV, MOV, MKV, WebM and AVI depend on available Windows codecs. Local H.264 MP4 is recommended. Windows N may need the Media Feature Pack.
 
-| Shortcut | Action |
-| --- | --- |
-| Ctrl + Alt + Space | Open the nine-action wheel near the pointer |
-| Ctrl + Alt + I | Expand or collapse the island |
-| Ctrl + Alt + P | Pause or resume wallpaper playback |
-| Ctrl + Alt + L | Show decorative standby |
-| Win + L | Lock Windows using the built-in security screen |
-
-**Standby is visual only.** Move the mouse or press a key to leave it. Windows handles sign-in and security. The optional lock screen feature applies a still picture through Windows after confirmation. The last picture stays in place after exit. You can change it under **Windows Settings → Personalization → Lock screen**.
-
-## Performance and compatibility
-
-- Target system is Windows 11 x64 with Explorer, .NET Framework 4.8 and Windows media support. Live wallpaper covers the primary monitor. Windows N editions may need the Media Feature Pack. Use a local H.264 MP4 for the most predictable playback.
-- Half speed on battery is the default. **Pause** reduces playback further. **Still images only** skips the desktop video decoder. Playback also pauses for sleep, session lock and an app covering the work area. Actual energy use depends on the device.
-- A small video overscan hides the outermost decoder rows. The player detects stalled playback, retries and can fall back to the poster. **Reload** recreates the wallpaper surface. Windows desktop hosting is version-dependent. If the app reports an unavailable host, wait until Explorer is ready and reload.
-- **Clear**, **Frost** and **Tint** request temporary effects from Explorer. Some Windows 11 builds ignore or reset them. Use the floating dock for a consistent independent surface. VantaGlass leaves the Start menu and Explorer files intact.
-- Media controls depend on player support. Volume changes affect the Windows output device. The island hides during supported full-screen and presentation states. The cursor set is static and uses three sizes, 32, 48 and 64 pixels.
-- VantaGlass is an independent implementation. It does not import settings from other wallpaper tools or attempt to replace every shell extension, third-party widget, animated cursor pack or player backend.
+- Target system is Windows 11 x64 with Explorer, .NET Framework 4.8 and Windows media support. Choose the primary monitor, mirror a scene, span the desktop or set an alternate scene for secondary displays. Additional video surfaces use more resources.
+- Half speed is the default on battery. Choose Pause or Still images only for less motion. The player masks the outermost video rows to reduce edge artifacts, recovers from a stalled decoder and can fall back to a poster. No screen recording is needed. For a missing desktop host, wait for Explorer and try Reload.
+- The studio uses Windows playback and local shader adjustments. Codec support, playback rate, HDR, brightness, GPU counters and media transport vary by device. The optimizer produces a separate copy at up to the requested size, targeting 30 fps. A scene change fades in the new surface. There is no independent live frame-rate limiter or dual-stream crossfade.
+- The six dock shapes and four launcher themes style **VantaGlass**. Windows controls its native Start menu, Explorer and system panels. Clear, Frost and Tint request temporary native taskbar effects. Some Windows builds ignore or reset them. The app leaves shell processes and the Windows sign-in interface intact.
 
 ## Privacy and removal
 
-Preferences, local media references, pins and tasks are stored as readable JSON under **%LOCALAPPDATA%\VantaGlass**. The app has no account, advertising or telemetry. It reads desktop shortcuts and Windows media information locally for the relevant features. Opening an internet shortcut may open your browser.
+Local settings and widget content are readable files in **%LOCALAPPDATA%\\VantaGlass**. The app has no account or telemetry. App rules check the foreground executable name. The optional pointer trail and ripple use the current pointer position and left-button state without logging them. Auto-mute reads output level information. The studio does not record audio.
 
-To remove it, switch off sign-in startup, restore temporary pointers, select **Windows** for the taskbar, then **Exit and restore**. Delete the extracted folder when finished. You can keep the preferences for later. Exported pointers are separate. If you used them in a Windows scheme, switch to another scheme before removing the files. A Windows lock picture and any scheme you saved in Windows persist until you change them.
+The optional weather widget sends a user-entered city to [Open-Meteo](https://open-meteo.com/) and uses the resulting coordinates for a forecast. Review the [provider terms](https://open-meteo.com/en/terms) before enabling it. Direct web imports contact the displayed HTTPS host after you click Download. Use media you have permission to use. A website link, redirect, login page or unsupported format may be refused. Files imported from disk remain in their original locations.
 
-## Build from source
+For removal, turn off sign-in and pointer startup, restore the Windows pointer scheme and native taskbar, then choose **Exit and restore**. Remove the extracted folder. Keep your preference folder to reuse it or remove it separately when you no longer need the data. Windows choices you saved manually and exported pointers have their own lifetime.
 
-On Windows 11 x64, open PowerShell at the project root. The build uses the installed .NET Framework compiler and Windows metadata. No package restore is needed.
+## Build and verify
+
+On Windows 11 x64, open PowerShell at the root of a source checkout. The build uses the installed .NET Framework compiler and Windows metadata.
 
 ~~~powershell
-.\build.ps1 -Test
-.\build\VantaGlass\VantaGlass.exe --test-videos | Out-Host
-.\build.ps1 -Preview -Package
+.\\build.ps1 -Test
+.\\build\\2.0.0\\VantaGlass\\VantaGlass.exe --test-videos | Out-Host
+.\\build\\2.0.0\\VantaGlass\\VantaGlass.exe --test-effects | Out-Host
+.\\build.ps1 -Preview -Package
 ~~~
 
-The first command compiles the app and runs isolated policy, scheduling, storage, pointer, theme and layout checks. The optional second command verifies that both silent videos advance in the local Windows decoder. The last command renders seven studio screenshots from sample data and creates the portable ZIP and checksum in **build**. These checks leave the active desktop alone.
+The tests use temporary files, synthetic data, private cursor handles and offscreen WPF layouts. The optional media checks use the local Windows decoder, thumbnail extractor and transcoder. A restricted session may prevent media access. The package command writes a portable ZIP and SHA-256 file in **build**.
 
-The source lives in [src](src). [Tests](tests) cover local behavior. The [artwork guide](artwork/README.md) explains the frame renderer, motion controls and icon generator. A tagged v1.0.0 build publishes the Windows package using [GitHub Actions](.github/workflows/release.yml).
-
-## Credits and reuse
-
-VantaGlass was developed as an original C# and WPF project with AI assistance. It includes original AI-generated illustrations, custom procedural animation and drawn cursor shapes. The studio screenshots use demonstration data.
-
-[MIT license](LICENSE) for the code and [separate artwork terms](MEDIA.md) for bundled scenes.
+See the [source](src), [test suite](tests), [frame renderer and artwork guide](artwork/README.md) and [release workflow](.github/workflows/release.yml). The project is an independent C# and WPF implementation developed with AI assistance. The studio screenshots use demonstration data. [MIT](LICENSE) covers the code. The [artwork terms](MEDIA.md) apply separately to the original AI-generated illustrations and custom motion renders.

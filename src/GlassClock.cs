@@ -91,10 +91,245 @@ namespace VantaGlass
         }
     }
 
+    // The studio, style tiles and desktop all render this same vector face.
+    // Its dimensions contain the digits and text only. Calendar and shortcuts have
+    // their own dimensions, independent of the selected type size.
+    internal sealed class ClockFaceView : FrameworkElement
+    {
+        string mode, font, caption, date, zone;
+        bool seconds, twentyFour, small;
+        Color color;
+        Brush highlight, accent, glass;
+        double mainWidth, mainHeight;
+        DateTime time;
+        TimeZoneInfo secondZone;
+        static readonly Brush Shade=ClockArt.Brush(Color.FromArgb(136,4,4,11));
+
+        internal bool Configure(Options o,string tint,bool night,string sampleFace=null)
+        {
+            Color next=ClockArt.Accent(o.FaceTint(night,tint));
+            string name=sampleFace??(night?o.NightFace:o.ClockFace);
+            bool tile=sampleFace!=null;
+            Opacity=tile?1:o.ClockOpacity;
+            if(mode==name && font==o.ClockFont && caption==o.ClockCaption && date==o.ClockDate &&
+                seconds==o.ClockSeconds && twentyFour==o.TwentyFour && color==next && zone==o.ClockZone && small==tile)
+                return false;
+            mode=name;font=o.ClockFont;caption=o.ClockCaption;date=o.ClockDate;
+            seconds=o.ClockSeconds;twentyFour=o.TwentyFour;color=next;small=tile;
+            zone=o.ClockZone;
+            secondZone=small?null:SecondZone(zone);
+            accent=ClockArt.Brush(ClockArt.Mix(color,Colors.White,.18));
+            highlight=ClockArt.Brush(ClockArt.Mix(color,Colors.White,.69));
+            glass=ClockArt.Glaze(color);
+            if(mode=="Glass")
+            {
+                var glaze=new LinearGradientBrush {StartPoint=new Point(.48,0),EndPoint=new Point(.53,1)};
+                glaze.GradientStops.Add(new GradientStop(Colors.White,0));
+                glaze.GradientStops.Add(new GradientStop(ClockArt.Mix(Colors.White,color,.07,223),.44));
+                glaze.GradientStops.Add(new GradientStop(ClockArt.Mix(Colors.White,color,.14,196),.48));
+                glaze.GradientStops.Add(new GradientStop(ClockArt.Mix(Colors.White,color,.38,166),.84));
+                glaze.GradientStops.Add(new GradientStop(ClockArt.Mix(Colors.White,color,.24,233),1));
+                glaze.Freeze();
+                glass=glaze;
+            }
+            mainWidth=608;mainHeight=194;
+            if(mode=="Analog"){mainWidth=364;mainHeight=364;}
+            else if(mode=="Stack"){mainWidth=338;mainHeight=374;}
+            else if(mode=="Flip"){mainWidth=630;mainHeight=197;}
+            Width=mainWidth+(SideText?86:0);
+            Height=mainHeight;
+            if(!small)
+            {
+                if(date!="Off")Height+=41;
+                if(!String.IsNullOrWhiteSpace(caption))Height+=35;
+                if(secondZone!=null)Height+=35;
+            }
+            SetTime(DateTime.Now,true);
+            return true;
+        }
+
+        static TimeZoneInfo SecondZone(string city)
+        {
+            string id;
+            switch(city)
+            {
+                case "UTC":return TimeZoneInfo.Utc;
+                case "London":id="GMT Standard Time";break;
+                case "New York":id="Eastern Standard Time";break;
+                case "Delhi":id="India Standard Time";break;
+                case "Tokyo":id="Tokyo Standard Time";break;
+                default:return null;
+            }
+            try {return TimeZoneInfo.FindSystemTimeZoneById(id);}
+            catch(TimeZoneNotFoundException){return null;}
+            catch(InvalidTimeZoneException){return null;}
+        }
+
+        bool SideText {get{return !small && mode!="Analog" && (seconds || !twentyFour);}}
+        internal void SetTime(DateTime next,bool force=false)
+        {
+            long interval=(seconds?TimeSpan.TicksPerSecond:TimeSpan.TicksPerMinute);
+            if(!force && next.Ticks/interval==time.Ticks/interval)return;
+            time=next;
+            InvalidateVisual();
+        }
+
+        static FormattedText Format(string text,string family,FontWeight weight,double size,Brush fill)
+        {
+            return new FormattedText(text,CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
+                new Typeface(new FontFamily(family),FontStyles.Normal,weight,FontStretches.Normal),
+                size,fill,1.0);
+        }
+
+        // Fit localized dates and personal captions without reducing the size of the time.
+        static void Label(DrawingContext dc,string text,double x,double y,double width,double size,Brush fill)
+        {
+            if(String.IsNullOrEmpty(text))return;
+            var value=Format(text,"Segoe UI",FontWeights.SemiBold,size,fill);
+            double scale=Math.Min(1,width/Math.Max(1,value.Width));
+            dc.PushTransform(new TranslateTransform(x-value.Width*scale/2,y-value.Height*scale/2));
+            dc.PushTransform(new ScaleTransform(scale,scale));
+            var shadow=Format(text,"Segoe UI",FontWeights.SemiBold,size,Shade);
+            dc.DrawText(shadow,new Point(1,2));
+            dc.DrawText(value,new Point(0,0));
+            dc.Pop();dc.Pop();
+        }
+
+        void Number(DrawingContext dc,string value,Rect slot,Brush fill,bool outline=false)
+        {
+            FontWeight weight=mode=="Glass"?FontWeights.Normal:mode=="Cinema"?FontWeights.Bold:FontWeights.SemiBold;
+            Geometry geometry=Format(value,font,weight,128,fill).BuildGeometry(new Point(0,0));
+            Rect b=geometry.Bounds;
+            if(b.IsEmpty || b.Width<1 || b.Height<1)return;
+            double scale=Math.Min(slot.Width/b.Width,slot.Height/b.Height);
+            double dx=slot.X+(slot.Width-b.Width*scale)/2-b.Left*scale;
+            double dy=slot.Y+(slot.Height-b.Height*scale)/2-b.Top*scale;
+            dc.PushTransform(new TranslateTransform(dx,dy));
+            dc.PushTransform(new ScaleTransform(scale,scale));
+            dc.PushTransform(new TranslateTransform(0,2.2));
+            dc.DrawGeometry(outline || mode=="Glass"?null:Shade,new Pen(Shade,outline?4:1.4),geometry);
+            dc.Pop();
+            var edge=new Pen(outline?glass:highlight,outline?2.65:.38);
+            edge.LineJoin=PenLineJoin.Round;
+            dc.DrawGeometry(outline?ClockArt.Brush(ClockArt.Mix(color,Colors.White,.2,40)):fill,edge,geometry);
+            dc.Pop();dc.Pop();
+        }
+
+        void Flip(DrawingContext dc,string numbers)
+        {
+            for(int i=0;i<4;i++)
+            {
+                double x=10+i*150+(i>=2?20:0);
+                var body=new Rect(x,10,140,177);
+                var panel=new LinearGradientBrush(ClockArt.Mix(ClockArt.Ink,color,.17,239),
+                    ClockArt.Mix(ClockArt.Ink,color,.045,246),90);
+                dc.DrawRoundedRectangle(panel,new Pen(ClockArt.Brush(Color.FromArgb(75,255,255,255)),1),body,17,17);
+                Number(dc,numbers.Substring(i,1),new Rect(x+13,33,114,131),glass);
+                dc.DrawRoundedRectangle(ClockArt.Brush(Color.FromArgb(14,255,255,255)),null,
+                    new Rect(x+1,11,138,86),16,16);
+                dc.DrawRectangle(ClockArt.Brush(Color.FromArgb(201,4,4,8)),null,new Rect(x,97,140,3));
+                foreach(double offset in new[]{3d,132d})
+                    dc.DrawRoundedRectangle(accent,null,new Rect(x+offset,92,5,13),2,2);
+            }
+            foreach(double y in new[]{78d,119d})dc.DrawEllipse(accent,null,new Point(315,y),4,4);
+        }
+
+        static Point Radial(double unit,double length)
+        {
+            double angle=unit*Math.PI*2;
+            return new Point(182+Math.Sin(angle)*length,182-Math.Cos(angle)*length);
+        }
+        static void Hand(DrawingContext dc,double value,double length,double width,Brush fill)
+        {
+            var pen=new Pen(fill,width){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round};
+            dc.DrawLine(pen,Radial(value,-14),Radial(value,length));
+        }
+        void Dial(DrawingContext dc)
+        {
+            var center=new Point(182,182);
+            var disk=new RadialGradientBrush(ClockArt.Mix(ClockArt.Ink,color,.08,77),ClockArt.Mix(ClockArt.Ink,color,.11,172));
+            dc.DrawEllipse(disk,new Pen(glass,2),center,172,172);
+            dc.DrawEllipse(null,new Pen(accent,1.5),center,166,166);
+            var thick=new Pen(highlight,3.3);
+            var thin=new Pen(ClockArt.Brush(ClockArt.Mix(color,Colors.White,.6,156)),1.6);
+            for(int i=0;i<60;i++)
+            {
+                bool hour=i%5==0;
+                dc.DrawLine(hour?thick:thin,Radial(i/60d,159),Radial(i/60d,hour?143:153));
+                if(i%15==0)
+                {
+                    var p=Radial(i/60d,121);
+                    Label(dc,(i==0?12:i/5).ToString(),p.X,p.Y,48,26,Brushes.White);
+                }
+            }
+            if(!twentyFour && !small)Label(dc,time.ToString("tt",CultureInfo.InvariantCulture),182,249,82,17,highlight);
+            double minute=time.Minute+(seconds?time.Second/60d:0);
+            Hand(dc,(time.Hour+minute/60)/12,84,10,glass);
+            Hand(dc,minute/60,129,6,highlight);
+            if(seconds && !small)Hand(dc,time.Second/60d,149,2.5,accent);
+            dc.DrawEllipse(accent,new Pen(Brushes.White,2),center,8,8);
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            if(mode==null)return;
+            string hours=time.ToString(twentyFour?"HH":"hh",CultureInfo.InvariantCulture);
+            string minutes=time.ToString("mm",CultureInfo.InvariantCulture);
+            if(mode=="Analog")Dial(dc);
+            else if(mode=="Flip")Flip(dc,hours+minutes);
+            else if(mode=="Stack")
+            {
+                Number(dc,hours,new Rect(18,10,302,165),glass);
+                dc.DrawLine(new Pen(highlight,1),new Point(39,187),new Point(299,187));
+                Number(dc,minutes,new Rect(18,199,302,165),accent);
+            }
+            else
+            {
+                bool outline=mode=="Outline";
+                Number(dc,hours,new Rect(10,16,260,162),glass,outline);
+                Number(dc,minutes,new Rect(338,16,260,162),mode=="Cinema"?highlight:glass,outline);
+                if(mode=="Cinema")
+                    dc.DrawRoundedRectangle(accent,null,new Rect(300,43,8,108),4,4);
+                else foreach(double y in new[]{67d,127d})
+                    dc.DrawEllipse(accent,new Pen(Shade,1),new Point(304,y),9,9);
+            }
+            if(SideText)
+            {
+                double y=mainHeight/2;
+                if(seconds)Number(dc,time.ToString("ss",CultureInfo.InvariantCulture),
+                    new Rect(mainWidth+2,y-(twentyFour?24:42),75,49),highlight);
+                if(!twentyFour)Label(dc,time.ToString("tt",CultureInfo.InvariantCulture),
+                    mainWidth+40,y+(seconds?34:0),76,26,accent);
+            }
+            if(small)return;
+            double line=mainHeight;
+            if(date!="Off")
+            {
+                string pattern=date=="Long"?"dddd   ·   d MMMM yyyy":date=="Short"?"ddd   ·   dd MMM":
+                    date=="Numeric"?"yyyy-MM-dd":"dddd";
+                var culture=date=="Numeric"?CultureInfo.InvariantCulture:CultureInfo.CurrentCulture;
+                Label(dc,time.ToString(pattern,culture).ToUpper(culture),Width/2,line+15,Width-18,25,Brushes.White);
+                line+=41;
+            }
+            if(!String.IsNullOrWhiteSpace(caption))
+            {
+                Label(dc,caption,Width/2,line+12,Width-20,22,highlight);
+                line+=35;
+            }
+            if(secondZone!=null)
+            {
+                DateTime there=TimeZoneInfo.ConvertTimeFromUtc(time.ToUniversalTime(),secondZone);
+                string remote=zone.ToUpperInvariant()+"    /    "+there.ToString(twentyFour?"HH:mm":"h:mm tt",CultureInfo.InvariantCulture);
+                if(there.Date!=time.Date)remote+=there.Date>time.Date?"   +1d":"   −1d";
+                Label(dc,remote,Width/2,line+11,Width-20,21,highlight);
+            }
+        }
+    }
+
     // A non-activating, bottom-of-Z-order desktop window. No Explorer process access.
     internal sealed class GlassClock : Window
     {
-        const double FaceWidth=360, FaceHeight=183, FocusHeight=36, CalendarHeight=425;
+        const double FaceWidth=360, CalendarHeight=425;
         const int ExStyle=-20, ToolWindow=0x80, NoActivate=0x08000000;
         const uint NoSize=1, NoMove=2, DontActivate=0x10;
         [DllImport("user32.dll", EntryPoint="GetWindowLongW")]
@@ -113,26 +348,18 @@ namespace VantaGlass
             CornerRadius=new CornerRadius(22), BorderThickness=new Thickness(1), Padding=new Thickness(15,10,15,11) };
         readonly Border strip=new Border { Width=FaceWidth-8, Height=46,
             BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(23), Padding=new Thickness(6,2,6,2) };
-        readonly System.Windows.Shapes.Path hours=new System.Windows.Shapes.Path();
-        readonly System.Windows.Shapes.Path minutes=new System.Windows.Shapes.Path();
-        readonly TextBlock colon=ClockArt.Label(":",78,Brushes.White);
-        readonly TextBlock meridiem=ClockArt.Label("",13,Brushes.White);
-        readonly TextBlock date=ClockArt.Label("",16,Brushes.White);
         readonly TextBlock title=ClockArt.Label("",18,Brushes.White);
         readonly TextBlock distance=ClockArt.Label("",13,Brushes.White);
         readonly TextBlock counter=ClockArt.Label("",14,Brushes.White);
         readonly Border focusBar=new Border { CornerRadius=new CornerRadius(15), Height=31, Width=200 };
-        readonly System.Windows.Shapes.Path arrow=ClockArt.Icon("M1,1 L7,7 L13,1",12);
         readonly Button[] days=new Button[42];
-        readonly SolidColorBrush tint=new SolidColorBrush(Colors.White);
         readonly SolidColorBrush softAccent=new SolidColorBrush(Colors.White);
         readonly SolidColorBrush hover=ClockArt.Brush(Color.FromArgb(44,255,255,255));
         readonly SolidColorBrush selected=new SolidColorBrush(Colors.White);
         readonly ControlTemplate buttonTemplate;
         DateTime today=DateTime.Today, month, chosen;
-        DateTime lastTick=DateTime.MinValue;
         Color color;
-        bool is24=true, expanded, hasFocus, pressed, dragging, configured, closed;
+        bool expanded, hasFocus, pressed, dragging, configured, closed;
         double zoom=1, anchorX, anchorY;
         Point pointer, original;
         Border dragSurface;
@@ -200,70 +427,121 @@ namespace VantaGlass
                 Dispatcher.BeginInvoke(new Action(delegate { if(!closed) ArrangeClock(); }));
         }
 
-        // The anchor is always the top-left of the time, independent of the flyout.
+        readonly ClockFaceView artwork=new ClockFaceView();
+        string position="Upper left", calendarMode="Click";
+        bool locked,showStrip=true;
+        Options preferences;
+        string sceneAccent;
+        bool nightProfile;
+        double faceX,faceY;
+
         internal void Configure(string accent,bool hour24,double scale,double x,double y,string focus)
         {
-            if (closed) return;
-            Color next=ClockArt.Accent(accent);
-            bool paletteChanged=!configured || color!=next;
-            if (paletteChanged) ApplyColor(next);
-            bool formatChanged=!configured || is24!=hour24;
-            bool running=!String.IsNullOrWhiteSpace(focus);
-            counter.Text=running?focus:"";
-            var area=SystemParameters.WorkArea;
-            double left=Finite(x) && x>=0 ? x : area.Left+24;
-            double top=Finite(y) && y>=0 ? y : area.Top+26;
-            double newZoom=Finite(scale)?Clamp(scale,.75,1.5):1;
-            bool relayout=!configured || zoom!=newZoom || hasFocus!=running ||
-                (!dragging && (left!=anchorX || top!=anchorY));
-            if(!dragging){anchorX=left;anchorY=top;}
-            zoom=newZoom;
-            is24=hour24;
-            hasFocus=running;
-            configured=true;
-            if(formatChanged) Tick(true);
-            if(paletteChanged && expanded) DrawMonth();
-            if(relayout) ArrangeClock();
+            Configure(new Options {TwentyFour=hour24,Scale=scale,X=x,Y=y},accent,focus);
         }
 
-        static bool Finite(double x){return !Double.IsNaN(x) && !Double.IsInfinity(x);}
+        internal void Configure(Options options,string accent,string focus)
+        {
+            if(closed)return;
+            bool night=options.NightClockAt(DateTime.Now);
+            preferences=options;sceneAccent=accent;nightProfile=night;
+            Color next=ClockArt.Accent(options.FaceTint(night,accent));
+            bool paletteChanged=!configured || color!=next;
+            if(paletteChanged)ApplyColor(next);
+            bool running=!String.IsNullOrWhiteSpace(focus);
+            counter.Text=running?focus:"";
+            bool relayout=artwork.Configure(options,accent,night) || !configured || zoom!=options.Scale ||
+                position!=options.ClockAnchor || hasFocus!=running || showStrip!=options.ClockShortcuts ||
+                calendarMode!=options.ClockCalendar ||
+                (!dragging && (anchorX!=options.X || anchorY!=options.Y));
+            if(!dragging){anchorX=options.X;anchorY=options.Y;}
+            if(calendarMode!=options.ClockCalendar || !configured)
+            {
+                calendarMode=options.ClockCalendar;
+                expanded=calendarMode=="Pinned";
+                if(expanded)DrawMonth();
+            }
+            if(paletteChanged && expanded)DrawMonth();
+            zoom=Clamp(options.Scale,.45,2.75);
+            showStrip=options.ClockShortcuts;
+            locked=options.ClockLocked;
+            position=options.ClockAnchor;
+            hasFocus=running;
+            configured=true;
+            dragSurface.ToolTip=(calendarMode=="Off"?"":"Click for calendar  ·  ")+
+                (locked?"Position locked":"Drag to move")+"  ·  Right-click for settings";
+            if(relayout)ArrangeClock();
+        }
+
         static double Clamp(double x,double min,double max){return Math.Max(min,Math.Min(x,max));}
+        static double Aligned(int slot,double start,double room)
+        {
+            double pad=Math.Min(25,room/2);
+            return start+(slot==0?pad:slot==1?room/2:room-pad);
+        }
+
+        // Scale only the artwork. The calendar has an independent transform and
+        // fits in whichever space is free around the clock. It never moves the dial.
         void ArrangeClock()
         {
-            var area=SystemParameters.WorkArea;
-            double h=FaceHeight+(hasFocus?FocusHeight:0);
-            double fullHeight=h+(expanded?CalendarHeight:0);
-            double scale=Math.Min(zoom,Math.Min(area.Width/FaceWidth,area.Height/fullHeight));
-            if(scale<=0)return;
-            double x=Clamp(anchorX,area.Left,area.Right-FaceWidth*scale);
-            double y=Clamp(anchorY,area.Top,area.Bottom-h*scale);
-            bool above=expanded && (area.Bottom-y-h*scale<CalendarHeight*scale) &&
-                y-area.Top>area.Bottom-y-h*scale;
-            double top=Clamp(y-(above?CalendarHeight*scale:0),area.Top,area.Bottom-fullHeight*scale);
-            Canvas.SetTop(face,above?CalendarHeight:0);
-            Canvas.SetTop(calendar,above?0:h+10);
-            face.Height=h;
+            Rect area=SystemParameters.WorkArea;
+            if(area.Width<1 || area.Height<1)return;
+            double tail=(showStrip?54:0)+(hasFocus?36:0);
+            double scale=Math.Min(zoom,Math.Min(area.Width/artwork.Width,Math.Max(1,area.Height-tail)/artwork.Height));
+            double w=Math.Ceiling(Math.Max(artwork.Width*scale,showStrip?strip.Width:hasFocus?focusBar.Width:0));
+            double h=Math.Ceiling(artwork.Height*scale)+tail;
+            int slot=Math.Max(0,Array.IndexOf(Options.Anchors,position));
+            double x=anchorX>=0?anchorX:Aligned(slot%3,area.Left,area.Width-w);
+            double y=anchorY>=0?anchorY:Aligned(slot/3,area.Top,area.Height-h);
+            faceX=Math.Floor(Clamp(x,area.Left,area.Right-w));
+            faceY=Math.Floor(Clamp(y,area.Top,area.Bottom-h));
+            artwork.LayoutTransform=new ScaleTransform(scale,scale);
+            face.Width=w;face.Height=h;
+            Canvas.SetLeft(dragSurface,(w-artwork.Width*scale)/2);
+            strip.Visibility=showStrip?Visibility.Visible:Visibility.Collapsed;
+            Canvas.SetLeft(strip,(w-strip.Width)/2);
+            Canvas.SetTop(strip,Math.Ceiling(artwork.Height*scale)+4);
             focusBar.Visibility=hasFocus?Visibility.Visible:Visibility.Collapsed;
+            Canvas.SetLeft(focusBar,(w-focusBar.Width)/2);
+            Canvas.SetTop(focusBar,h-32);
+            double left=faceX,top=faceY,right=faceX+w,bottom=faceY+h;
             calendar.Visibility=expanded?Visibility.Visible:Visibility.Collapsed;
-            arrow.RenderTransformOrigin=new Point(.5,.5);
-            arrow.RenderTransform=new RotateTransform(expanded?180:0);
-            surface.Height=fullHeight;
-            surface.LayoutTransform=new ScaleTransform(scale,scale);
-            Width=Math.Ceiling(FaceWidth*scale);
-            Height=Math.Ceiling(fullHeight*scale);
-            Left=Math.Floor(x);
-            Top=Math.Floor(top);
+            if(expanded)
+            {
+                double factor=Math.Min(1,Math.Min(area.Width/calendar.Width,area.Height/calendar.Height));
+                calendar.LayoutTransform=new ScaleTransform(factor,factor);
+                double cw=Math.Ceiling(calendar.Width*factor),ch=Math.Ceiling(calendar.Height*factor);
+                double cx=faceX+(w-cw)/2,cy=bottom+9;
+                if(cy+ch>area.Bottom)
+                {
+                    if(faceY-ch-9>=area.Top)cy=faceY-ch-9;
+                    else
+                    {
+                        cy=faceY+(h-ch)/2;
+                        if(right+9+cw<=area.Right)cx=right+9;
+                        else if(faceX-9-cw>=area.Left)cx=faceX-9-cw;
+                        else cx=area.Right-right>=faceX-area.Left?area.Right-cw:area.Left;
+                    }
+                }
+                cx=Math.Floor(Clamp(cx,area.Left,area.Right-cw));
+                cy=Math.Floor(Clamp(cy,area.Top,area.Bottom-ch));
+                left=Math.Min(left,cx);top=Math.Min(top,cy);
+                right=Math.Max(right,cx+cw);bottom=Math.Max(bottom,cy+ch);
+                Canvas.SetLeft(calendar,cx-left);
+                Canvas.SetTop(calendar,cy-top);
+            }
+            Canvas.SetLeft(face,faceX-left);Canvas.SetTop(face,faceY-top);
+            Width=surface.Width=right-left;
+            Height=surface.Height=bottom-top;
+            Left=left;Top=top;
         }
 
         void ApplyColor(Color c)
         {
             color=c;
             Color light=ClockArt.Mix(c,Colors.White,.56);
-            tint.Color=ClockArt.Mix(c,Colors.White,.10);
             softAccent.Color=light;
             selected.Color=ClockArt.Mix(ClockArt.Ink,c,.34,250);
-            minutes.Fill=hours.Fill=ClockArt.Glaze(c);
-            colon.Foreground=tint;
             strip.Background=new LinearGradientBrush(
                 ClockArt.Mix(ClockArt.Ink,c,.15,156),ClockArt.Mix(ClockArt.Ink,c,.06,191),90);
             strip.BorderBrush=calendar.BorderBrush=new LinearGradientBrush(
@@ -276,19 +554,17 @@ namespace VantaGlass
         void Tick(bool force)
         {
             DateTime now=DateTime.Now;
-            if(!force && now.Date==lastTick.Date && now.Hour==lastTick.Hour && now.Minute==lastTick.Minute) return;
-            lastTick=now;
-            hours.Data=ClockArt.Digits(now.ToString(is24?"HH":"hh",CultureInfo.InvariantCulture));
-            minutes.Data=ClockArt.Digits(now.ToString("mm",CultureInfo.InvariantCulture));
-            meridiem.Text=is24?"":now.ToString("tt",CultureInfo.InvariantCulture);
-            date.Text=now.ToString("dddd  ·  dd MMM",CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture);
+            // Both schedule slots can use one wallpaper but different clock faces.
+            if(preferences!=null && nightProfile!=preferences.NightClockAt(now))
+                Configure(preferences,sceneAccent,counter.Text);
+            artwork.SetTime(now,force);
             if(today!=now.Date)
             {
                 bool following=chosen==today;
                 today=now.Date;
                 if(following){chosen=today;month=First(today);}
+                if(expanded)DrawMonth();
             }
-            if(expanded) DrawMonth();
         }
 
         ControlTemplate ButtonTemplate()
@@ -337,39 +613,9 @@ namespace VantaGlass
 
         void BuildFace()
         {
-            var clock=new Canvas{Width=FaceWidth,Height=129,Background=Brushes.Transparent};
-            dragSurface=new Border { Child=clock, Cursor=Cursors.Hand, ToolTip="Click for calendar  ·  Drag to move" };
+            dragSurface=new Border { Child=artwork, Background=Brushes.Transparent, Cursor=Cursors.Hand };
             AutomationProperties.SetName(dragSurface,"Calendar and clock position");
             Place(face,dragSurface,0,0);
-            var digits=new StackPanel{ Orientation=Orientation.Horizontal,Effect=ClockArt.Shadow(6),
-                HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center };
-            foreach(var path in new[]{hours,minutes})
-            {
-                path.Width=97;path.Height=65;path.Stretch=Stretch.Uniform;
-                path.VerticalAlignment=VerticalAlignment.Center;
-            }
-            colon.TextTrimming=TextTrimming.None;
-            colon.Margin=new Thickness(4,-8,4,0);
-            digits.Children.Add(hours);
-            digits.Children.Add(colon);
-            digits.Children.Add(minutes);
-            var line=new Grid{Width=FaceWidth,Height=124};
-            line.Children.Add(digits);
-            meridiem.Foreground=softAccent;
-            meridiem.Effect=ClockArt.Shadow(4);
-            line.Children.Add(meridiem);
-            meridiem.HorizontalAlignment=HorizontalAlignment.Right;
-            meridiem.Margin=new Thickness(0,44,23,0);
-            Place(clock,line,0,-15);
-            var dateLine=new StackPanel { Orientation=Orientation.Horizontal,
-                HorizontalAlignment=HorizontalAlignment.Center, Effect=ClockArt.Shadow(4) };
-            date.MaxWidth=FaceWidth-51;
-            arrow.Stroke=softAccent;
-            arrow.Margin=new Thickness(11,2,0,0);
-            dateLine.Children.Add(date);
-            dateLine.Children.Add(arrow);
-            Place(clock,new Border{Width=FaceWidth,Height=32,Child=dateLine},0,92);
-
             var grid=new Grid();
             foreach(int w in new[]{96,100,94,44})grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(w,GridUnitType.Star)});
             Button[] buttons={
@@ -399,7 +645,7 @@ namespace VantaGlass
             dragSurface.MouseMove+=MoveClock;
             dragSurface.MouseLeftButtonUp+=EndDrag;
             dragSurface.LostMouseCapture+=delegate { pressed=dragging=false; };
-            dragSurface.MouseRightButtonUp+=delegate {command("studio");};
+            dragSurface.MouseRightButtonUp+=delegate {command("clock");};
         }
 
         Point ScreenPointer(MouseEventArgs e)
@@ -411,21 +657,21 @@ namespace VantaGlass
         void BeginDrag(object sender,MouseButtonEventArgs e)
         {
             pointer=ScreenPointer(e);
-            original=new Point(Left,Top+Canvas.GetTop(face)*((ScaleTransform)surface.LayoutTransform).ScaleY);
+            original=new Point(faceX,faceY);
             pressed=dragSurface.CaptureMouse();
             dragging=false;
             e.Handled=true;
         }
         void MoveClock(object sender,MouseEventArgs e)
         {
-            if(!pressed || e.LeftButton!=MouseButtonState.Pressed)return;
+            if(locked || !pressed || e.LeftButton!=MouseButtonState.Pressed)return;
             Vector delta=ScreenPointer(e)-pointer;
             if(!dragging && delta.Length<5)return;
             dragging=true;
-            expanded=false;
+            expanded=calendarMode=="Pinned";
             Rect bounds=SystemParameters.WorkArea;
-            anchorX=Clamp(original.X+delta.X,bounds.Left,bounds.Right-FaceWidth*zoom);
-            anchorY=Clamp(original.Y+delta.Y,bounds.Top,bounds.Bottom-(FaceHeight+(hasFocus?FocusHeight:0))*zoom);
+            anchorX=Clamp(original.X+delta.X,bounds.Left,bounds.Right-face.Width);
+            anchorY=Clamp(original.Y+delta.Y,bounds.Top,bounds.Bottom-face.Height);
             ArrangeClock();
         }
         void EndDrag(object sender,MouseButtonEventArgs e)
@@ -435,10 +681,10 @@ namespace VantaGlass
             dragSurface.ReleaseMouseCapture();
             if(save)
             {
-                anchorX=Left; anchorY=Top;
+                anchorX=faceX; anchorY=faceY;
                 moved(anchorX,anchorY);
             }
-            else
+            else if(calendarMode!="Off")
             {
                 expanded=!expanded;
                 if(expanded){chosen=today;month=First(today);DrawMonth();}

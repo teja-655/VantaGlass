@@ -5,14 +5,14 @@ try {
  $fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
  $compiler=Join-Path $fx 'csc.exe'
  if(!(Test-Path $compiler)){throw '64-bit Windows and .NET Framework 4.8 are required.'}
- $dest=Join-Path $PSScriptRoot 'build\VantaGlass'
+ $dest=Join-Path $PSScriptRoot 'build\2.0.0\VantaGlass'
  [void](New-Item -Path "$dest\media" -ItemType Directory -Force)
  $files='Crimson-Eclipse.png','Crimson-Eclipse-Live.mp4','Midnight-Sakura.png','Midnight-Sakura-Live.mp4','Sakura-Crossing.png'
  foreach($file in $files){Copy-Item -LiteralPath "media\$file" -Destination "$dest\media"}
- $looks='Crimson Hours.vglass','Quiet Glass.vglass'
+ $looks='Crimson Hours.vglass','Quiet Glass.vglass','Midnight Glass.vglass'
  [void](New-Item -Path "$dest\looks" -ItemType Directory -Force)
  foreach($look in $looks){Copy-Item -LiteralPath "looks\$look" -Destination "$dest\looks"}
- $options=@('/nologo','/codepage:65001','/optimize+','/target:winexe','/platform:x64','/main:VantaGlass.Program',"/out:$dest\VantaGlass.exe",'/win32icon:src\VantaGlass.ico','/reference:System.Web.Extensions.dll,System.Drawing.dll,System.Windows.Forms.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Xaml.dll,System.Core.dll,System.dll,System.Xml.dll')
+ $options=@('/nologo','/codepage:65001','/optimize+','/target:winexe','/platform:x64','/main:VantaGlass.Program',"/out:$dest\VantaGlass.exe",'/win32icon:src\VantaGlass.ico','/reference:System.Management.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Drawing.dll,System.Windows.Forms.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Xaml.dll,System.Core.dll,System.dll,System.Xml.dll')
  foreach($assembly in 'WindowsBase','PresentationFramework','PresentationCore'){
   $options+="/reference:$fx\WPF\$assembly.dll"
  }
@@ -37,13 +37,13 @@ try {
   if($LASTEXITCODE -ne 0){throw 'Screenshot check failed.'}
  }
  if($Package){
-  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-1.0.0-win-x64.zip'
+  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.0.0-win-x64.zip'
   # Explicit allowlist prevents accidental inclusion of private imports and old build products.
   $bundle=@('VantaGlass.exe','LICENSE','README.md','MEDIA.md')
   foreach($file in $files){$bundle+='media/'+$file}
   foreach($look in $looks){$bundle+='looks/'+$look}
   [void](New-Item -Path "$dest\docs" -ItemType Directory -Force)
-  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings'){
+  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules'){
    Copy-Item -LiteralPath "docs\$page.png" -Destination "$dest\docs"
    $bundle+="docs/$page.png"
   }

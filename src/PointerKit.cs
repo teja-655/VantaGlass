@@ -10,7 +10,7 @@ using System.Text;
 namespace VantaGlass
 {
     // All paths are drawn locally. Exports never change the active pointer scheme.
-    internal static class PointerKit
+    internal static partial class PointerKit
     {
         static readonly int[] Sizes={32,48,64};
         static readonly Color Outline=Color.FromArgb(18,15,24);

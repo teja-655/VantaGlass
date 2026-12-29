@@ -12,6 +12,7 @@ namespace VantaGlass
     {
         public string Id, Name, FileName, Cover, Accent, Tag;
         public bool BuiltIn;
+        public bool Moving {get{return Video || String.Equals(Path.GetExtension(FileName),".gif",StringComparison.OrdinalIgnoreCase);}}
         public bool Video { get { return WallpaperEngine.IsVideo(FileName); } }
         public string Media { get { return BuiltIn ? Path.Combine(Store.Media,FileName) : FileName; } }
         public string Poster { get { return BuiltIn ? Path.Combine(Store.Media,Cover) : Cover; } }
@@ -22,7 +23,7 @@ namespace VantaGlass
         public string Title;
         public bool Done;
     }
-    public sealed class Options
+    public sealed partial class Options
     {
         public int StartDay=420, StartNight=1200, WeekendDay=540, WeekendNight=1260;
         public string Day="sakura", Night="eclipse", Selected="eclipse", Override="";
@@ -33,7 +34,7 @@ namespace VantaGlass
         public bool ShowMeter, SyncLock;
         public int IdleMinutes, FocusMinutes=25, Completed;
         public string Today="", Battery="Half", Color="Auto";
-        public double Scale=1, X=-1, Y=-1;
+        public double Scale=1.5, X=-1, Y=-1;
         public List<Scene> Imports=new List<Scene>();
         public List<WorkItem> Tasks=new List<WorkItem>();
         public List<string> Pins=new List<string>();
@@ -44,7 +45,10 @@ namespace VantaGlass
             if(!new[]{"Windows","Clear","Frost","Tint"}.Contains(Taskbar))Taskbar="Windows";
             if(!new[]{"Half","Pause","Normal"}.Contains(Battery)) Battery="Half";
             if(!new[]{"Auto","Ice","Rose","Amber","Pearl"}.Contains(Color)) Color="Auto";
-            if(!(Scale>=.75 && Scale<=1.5)) Scale=1;
+            ValidateClock();
+            ValidateIsland();
+            ValidateWidgets();
+            ValidateStudio();
             if(!new[]{0,5,10,15,30,60}.Contains(IdleMinutes)) IdleMinutes=0;
             if(!new[]{15,25,45,60,90}.Contains(FocusMinutes)) FocusMinutes=25;
             if(Tasks==null || Pins==null || Imports==null) throw new InvalidDataException("Unsupported settings.");
@@ -57,6 +61,8 @@ namespace VantaGlass
                 if(!System.Text.RegularExpressions.Regex.IsMatch(s.Accent??"", "^#[a-fA-F0-9]{6}$")) s.Accent="#FF4665";
             }
             var known=new HashSet<string>(Store.Library(this).Select(v=>v.Id));
+            Queue.RemoveAll(x=>!known.Contains(x));
+            if(Queue.Count==0)Cycle=false;
             if(!known.Contains(Day))Day="sakura";
             if(!known.Contains(Night))Night="eclipse";
             if(!known.Contains(Selected))Selected="eclipse";
@@ -101,7 +107,7 @@ namespace VantaGlass
         internal static bool ValidLocal(string path)
         {
             if(String.IsNullOrEmpty(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' || !Char.IsLetter(path[0])) return false;
-            try {return new[]{".jpg",".jpeg",".png",".bmp",".mp4",".wmv",".m4v"}.Contains(Path.GetExtension(path).ToLowerInvariant());}
+            try {return new[]{".jpg",".jpeg",".png",".bmp",".mp4",".wmv",".m4v",".mov",".mkv",".webm",".avi",".gif"}.Contains(Path.GetExtension(path).ToLowerInvariant());}
             catch(ArgumentException){return false;}
         }
         internal static List<Scene> Library(Options o)
@@ -118,7 +124,10 @@ namespace VantaGlass
         {
             if(!File.Exists(PathName)) return new Options();
             try {
-                var data=new JavaScriptSerializer().Deserialize<Options>(File.ReadAllText(PathName));
+                var saved=File.ReadAllText(PathName);
+                var data=new JavaScriptSerializer().Deserialize<Options>(saved);
+                // 1.x had one fixed compact face. Preserve explicit zoom levels.
+                if(!saved.Contains("\"ClockFace\"") && data.Scale==1)data.Scale=1.5;
                 data.Validate(); return data;
             } catch(Exception) {
                 Warning="Settings could not be read. Defaults loaded. Your previous file is retained.";

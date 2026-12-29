@@ -142,12 +142,13 @@ namespace VantaGlass
             return IntPtr.Zero;
         }
 
-        public bool Present(IntPtr child)
+        public bool Present(IntPtr child,int monitorIndex=0)
         {
             if (!Valid || child == IntPtr.Zero || GetParent(child) != parent) return false;
-            var monitor = Screen.PrimaryScreen;
+            var screens=Screen.AllScreens;
+            var monitor = monitorIndex>=0 && monitorIndex<screens.Length ? screens[monitorIndex] : Screen.PrimaryScreen;
             if (monitor == null) return false;
-            var area = monitor.Bounds;
+            var area = monitorIndex==-1?SystemInformation.VirtualScreen:monitor.Bounds;
             var origin = new Point { X = area.Left, Y = area.Top };
             Rect bounds;
             if (!ScreenToClient(parent, ref origin) || !GetClientRect(parent, out bounds) ||
@@ -159,13 +160,14 @@ namespace VantaGlass
                 area.Width, area.Height, showWithoutActivation);
         }
 
-        public bool Covered()
+        public bool Covered(int monitorIndex=0)
         {
             IntPtr foreground = GetForegroundWindow();
             if (foreground == IntPtr.Zero || foreground == GetDesktopWindow() || foreground == shell ||
                 foreground == parent || foreground == GetParent(icons) || foreground == backdrop ||
                 IsIconic(foreground) || !IsWindowVisible(foreground)) return false;
-            var monitor = Screen.PrimaryScreen;
+            var screens=Screen.AllScreens;
+            var monitor = monitorIndex>=0 && monitorIndex<screens.Length ? screens[monitorIndex] : Screen.PrimaryScreen;
             Rect box;
             if (monitor == null || !GetWindowRect(foreground, out box)) return false;
             var work = monitor.WorkingArea;

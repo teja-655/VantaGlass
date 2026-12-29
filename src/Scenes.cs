@@ -22,7 +22,7 @@ namespace VantaGlass
                 var parent=old.Parent as Panel;
                 if(parent!=null)parent.Children.Remove(old);
             }
-            if(play!=null)play.Content="▶   Preview";
+            if(play!=null){play.Content="▶   Preview";AutomationProperties.SetName(play,"Preview");}
         }
         void Preview(Scene s,Grid target)
         {
@@ -33,17 +33,17 @@ namespace VantaGlass
             preview=movie;
             movie.MediaEnded+=delegate{if(preview==movie){movie.Position=TimeSpan.Zero;movie.Play();}};
             movie.MediaFailed+=delegate{if(preview==movie){EndPreview();Say("Video preview unavailable. Check the file and your Windows media codecs.");}};
-            target.Children.Insert(0,movie);play.Content="■   Stop preview";
+            target.Children.Insert(adjustmentImage!=null?1:0,movie);play.Content="■   Stop preview";AutomationProperties.SetName(play,"Stop preview");
             movie.Source=new Uri(s.Media);movie.Play();
         }
         void Resume()
         {
-            o.Resume();paused=false;Say("Following the local day and night schedule.");Change();
+            o.Resume();o.Cycle=o.ByTheme=false;paused=false;Say("Following the local day and night schedule.");Change();
         }
         void Wallpapers()
         {
             var s=Selection;
-            var hero=Banner(s,278);
+            var hero=Banner(s,220);
             hero.Children.Add(Shade());
             var actions=Row(Btn(o.Enabled?"Apply now":"Start with this scene",()=>Choose(s.Id),true));
             if(s.Video){
@@ -52,26 +52,37 @@ namespace VantaGlass
             if(!s.BuiltIn)
                 actions.Children.Add(Space(Btn("Remove",()=>Remove(s)),10));
             var title=Text(s.Name,36,ink,true);title.MaxWidth=455;title.HorizontalAlignment=HorizontalAlignment.Left;
-            var text=Stack(Text(s.Video?"●    LIVE WALLPAPER":"●    STILL WALLPAPER",11,"#FF9EAE",true),
+            var text=Stack(Text(s.Moving?"●    LIVE WALLPAPER":"●    STILL WALLPAPER",11,"#FF9EAE",true),
                 Space(title,0,7),Space(Text(s.Available?s.Tag:"File unavailable",14,"#E0DCE5"),0,3),Space(actions,0,27));
             text.HorizontalAlignment=HorizontalAlignment.Left;
             hero.Children.Add(Space(text,31));
-            Body.Children.Add(hero);
+            Body.Children.Add(Space(hero,0,0,0,10));
+            GalleryTools(s);
             var line=Row();
             if(o.Override!="" && o.Until>DateTime.Now.Ticks)line.Children.Add(Btn("Resume schedule",Resume));
             if(o.Enabled && Active.Video && !o.AlwaysStill)line.Children.Add(Space(Btn(paused?"Play":"Pause",()=>Command("pause")),8));
             line.Children.Add(Space(Btn("Edit schedule",()=>Navigate(1)),8));
             string next=o.Next(DateTime.Now).ToString("HH:mm");
             string label=o.Override!="" && o.Until>DateTime.Now.Ticks?"Manual until "+next:"Auto   /   "+(Active.Id==o.Day?"Day":"Night")+"   /   Next at "+next;
-            Body.Children.Add(Space(Pair(Row(Text(Active.Name,14,ink,true),Space(Text(label,13,mute),17)),line),1,12,0,12));
-            var list=Store.Library(o);
-            Body.Children.Add(Space(Pair(Text("Your collection",19,ink,true),Text(list.Count+" scenes",13,mute)),0,4,0,12));
+            if(o.Override==""){
+                if(o.Cycle)label="Playlist   /   "+o.Interval+" min";
+                if(o.ByTheme)label="Windows theme";
+            }
+            var activeName=Text(Active.Name,14,ink,true);activeName.MaxWidth=195;
+            Body.Children.Add(Space(Pair(Row(activeName,Space(Text(label,13,mute),13)),line),1,0,0,12));
+            var list=Sorted().Where(x=>
+                (galleryFilter=="All" || (galleryFilter=="Pinned"&&o.Starred.Contains(x.Id)) ||
+                (galleryFilter=="Favorites"&&o.Favorites.Contains(x.Id)) ||
+                (galleryFilter=="Live"&&x.Moving) || (galleryFilter=="Still"&&!x.Moving))
+                && x.Name.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0).ToList();
+            GalleryHeader(s);
+            if(list.Count==0)Body.Children.Add(Box(Text("No matching scenes. Try All or clear your search.",15,mute)));
             var cards=new WrapPanel();
             int i=0;
             foreach(var item in list) {
                 bool selected=item.Id==s.Id;
                 var art=new Border{Height=101,CornerRadius=new CornerRadius(10,10,0,0),Background=Poster(item)};
-                string tag=item.Video?"LIVE":"STILL";
+                string tag=item.Moving?"LIVE":"STILL";
                 var meta=Pair(Text(item.Name,14,ink,true),Space(Text(tag,10,selected?"#FFA9BA":mute,true),6));
                 var content=Stack(art,Space(meta,13,12,13,13));
                 var card=Btn(item.Name,delegate{o.Selected=item.Id;Save();Navigate(0);Say("Previewing "+item.Name+". Apply to use it until the next switch.");},false,selected);
@@ -83,24 +94,6 @@ namespace VantaGlass
                 cards.Children.Add(Space(card,0,0,++i%3==0?0:13,12));
             }
             Body.Children.Add(cards);
-        }
-        void Import()
-        {
-            var file=new OpenFileDialog{Title="Choose a local wallpaper",Filter="Images and videos|*.jpg;*.jpeg;*.png;*.bmp;*.mp4;*.m4v;*.wmv"};
-            if(file.ShowDialog(win)!=true)return;
-            if(!Store.ValidLocal(file.FileName)){Say("Choose a supported file on a local drive.");return;}
-            bool video=WallpaperEngine.IsVideo(file.FileName);
-            string cover=file.FileName;
-            if(video){
-                var poster=new OpenFileDialog{Title="Choose a matching still for standby and power saving",Filter="Pictures|*.jpg;*.jpeg;*.png;*.bmp"};
-                if(poster.ShowDialog(win)!=true || !Store.ValidLocal(poster.FileName)){Say("Video import needs a local still for standby.");return;}
-                cover=poster.FileName;
-            }
-            string name=Path.GetFileNameWithoutExtension(file.FileName);
-            var item=new Scene{Id=Guid.NewGuid().ToString("N"),Name=name,FileName=file.FileName,Cover=cover,
-                Tag=video?"Local video  /  Silent loop":"Local image",Accent=Sample(cover)};
-            o.Imports.Add(item);o.Selected=item.Id;Save();Navigate(0);
-            Say("Linked "+name+". Keep the original files in place.");
         }
         static string Sample(string path)
         {
@@ -123,6 +116,10 @@ namespace VantaGlass
         {
             if(item.BuiltIn || MessageBox.Show(win,"Remove this link from your collection? Any matching schedule slots will return to the built-in scenes. Your files stay in place.","VantaGlass",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
             o.Imports.Remove(item);
+            o.Favorites.Remove(item.Id);o.Starred.Remove(item.Id);o.Queue.Remove(item.Id);o.Ordering.Remove(item.Id);
+            if(o.Queue.Count==0)o.Cycle=false;
+            if(o.LockChoice==item.Id){o.LockChoice="eclipse";o.LockSource="Follow";}
+            if(o.OtherScene==item.Id)o.OtherScene="crossing";
             if(o.Day==item.Id)o.Day="sakura";if(o.Night==item.Id)o.Night="eclipse";
             if(o.Override==item.Id)o.Resume();
             o.Selected="eclipse";Change();
@@ -155,6 +152,7 @@ namespace VantaGlass
         void Schedule()
         {
             var list=Store.Library(o);
+            if(o.Cycle||o.ByTheme)Setting("Schedule suspended","Use Resume schedule to return to these hours.",Btn("Switch mode",()=>Navigate(12)));
             var strip=Row();
             foreach(bool day in new[]{true,false}){
                 var slot=Find(day?o.Day:o.Night);
@@ -183,7 +181,7 @@ namespace VantaGlass
                     int a=Parse(d.Text),b=Parse(n.Text),c=o.Weekends?Parse(wd.Text):o.WeekendDay,e=o.Weekends?Parse(wn.Text):o.WeekendNight;
                     if(a>=b || c>=e){Say("The day must begin earlier than the night.");return;}
                     Array.Clear(timeDraft,0,timeDraft.Length);
-                    o.StartDay=a;o.StartNight=b;o.WeekendDay=c;o.WeekendNight=e;o.Resume();
+                    o.StartDay=a;o.StartNight=b;o.WeekendDay=c;o.WeekendNight=e;o.Resume();o.Cycle=o.ByTheme=false;
                     Say("Hours saved. Next switch at "+o.Next(DateTime.Now).ToString("HH:mm")+".");Change();
                 },true)),0,7));
             Section("Manual override");

@@ -20,7 +20,18 @@ namespace VantaGlass
         const double Rail = 165;
         readonly Action<string> command;
         readonly Brush signal, faint, wash;
-        readonly Button compact;
+        readonly StackPanel compact;
+        readonly IslandSettings style;
+        readonly TextBlock smallDate, smallTrack;
+        readonly Button compactTrigger;
+        readonly Color tint;
+        readonly Button darker, brighter;
+        readonly TextBlock brightness;
+        readonly StackPanel lightRow;
+        bool? animating;
+        internal bool OverTrigger { get { return compactTrigger.IsMouseOver; } }
+        internal Button Trigger { get { return compactTrigger; } }
+        internal bool ReadTrack { get { return style.Media; } }
         readonly StackPanel details;
         readonly TextBlock smallTime, smallPower, time, power, date, title, artist, percent;
         readonly Button previous, toggle, next, sound;
@@ -36,9 +47,12 @@ namespace VantaGlass
             get { return Child == details; }
             set
             {
-                Width = value ? 392 : 206;
-                Height = value ? 198 : 34;
-                CornerRadius = new CornerRadius(value ? 24 : 17);
+                double corner = style.Shape == "Panel" ? 8 : value ? 24 : SmallHeight / 2;
+                Width = value ? 392 : smallWidth;
+                Height = value ? (style.Shelf ? 198 : 162) + (lightRow.Visibility == Visibility.Visible ? 36 : 0) : SmallHeight;
+                CornerRadius = style.Shape == "Notch" ?
+                    (style.Anchor.StartsWith("Top") ? new CornerRadius(0, 0, corner, corner) : new CornerRadius(corner, corner, 0, 0)) :
+                    new CornerRadius(corner);
                 Child = value ? (UIElement)details : compact;
                 if (value && IsLoaded && SystemParameters.ClientAreaAnimation)
                 {
@@ -52,24 +66,97 @@ namespace VantaGlass
             }
         }
 
-        internal IslandCard(Color tint, bool glass, Action<string> run)
+        readonly double smallWidth;
+        double SmallHeight { get { return style.Shape == "Compact" ? 28 : style.Shape == "Wide" ? 40 : 34; } }
+
+        internal void Animate(bool allowed)
         {
+            bool motion = allowed && SystemParameters.ClientAreaAnimation;
+            if (animating == motion) return;
+            animating = motion;
+            if (style.Glow == "Off") { BorderBrush = wash; return; }
+            if (style.Glow == "Aurora")
+            {
+                var rim = new LinearGradientBrush();
+                rim.GradientStops.Add(new GradientStop(tint, 0));
+                rim.GradientStops.Add(new GradientStop(Color.FromRgb(105, 237, 229), .27));
+                rim.GradientStops.Add(new GradientStop(Color.FromRgb(171, 120, 255), .62));
+                rim.GradientStops.Add(new GradientStop(tint, 1));
+                rim.SpreadMethod = GradientSpreadMethod.Repeat;
+                if (motion)
+                {
+                    var shift = new TranslateTransform();
+                    rim.RelativeTransform = shift;
+                    var glide = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(style.Period))
+                        { RepeatBehavior = RepeatBehavior.Forever };
+                    Timeline.SetDesiredFrameRate(glide, 15);
+                    shift.BeginAnimation(TranslateTransform.XProperty, glide);
+                }
+                BorderBrush = rim;
+            }
+            else
+            {
+                var rim = new SolidColorBrush(ClockArt.Mix(Colors.White, tint, .72, 168));
+                if (style.Glow == "Pulse" && motion)
+                {
+                    var breath = new DoubleAnimation(.25, 1, TimeSpan.FromSeconds(style.Period / 2.0))
+                        { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+                    Timeline.SetDesiredFrameRate(breath, 15);
+                    rim.BeginAnimation(Brush.OpacityProperty, breath);
+                }
+                BorderBrush = rim;
+            }
+        }
+
+        internal IslandCard(Color tint, bool glass, Action<string> run) : this(tint, glass, run, new IslandSettings()) {}
+        internal IslandCard(Color tint, bool glass, Action<string> run, IslandSettings options)
+        {
+            style = options;
+            this.tint = tint;
             command = run;
             signal = ClockArt.Brush(ClockArt.Mix(tint, Colors.White, .38));
             faint = ClockArt.Brush(Color.FromRgb(193, 195, 212));
             wash = ClockArt.Brush(Color.FromArgb(17, 255, 255, 255));
-            BorderBrush = ClockArt.Brush(ClockArt.Mix(Colors.White, tint, .52, 95));
-            BorderThickness = new Thickness(1);
-            Background = new LinearGradientBrush(ClockArt.Mix(ClockArt.Ink, tint, .12, glass ? (byte)217 : (byte)255),
-                ClockArt.Mix(ClockArt.Ink, tint, .015, glass ? (byte)240 : (byte)255), 67);
+            Animate(false);
+            BorderThickness = new Thickness(style.Glow == "Aurora" || style.Glow == "Pulse" ? 1.5 : 1);
+            int alpha = glass ? (int)Math.Round(2.55 * style.Opacity) : 255;
+            Background = new LinearGradientBrush(ClockArt.Mix(ClockArt.Ink, tint, .12, (byte)alpha),
+                ClockArt.Mix(ClockArt.Ink, tint, .015, (byte)(glass ? Math.Min(255, alpha + 16) : alpha)), 67);
             smallTime = ClockArt.Label("", 13, Brushes.White);
+            smallTime.Width = 66;
             smallPower = ClockArt.Label("", 12, signal);
-            var pill = Row(Glyph(Wave, 18, signal), Gap(10), smallTime, Gap(11),
-                new Border { Width = 1, Height = 13, Background = BorderBrush }, Gap(11),
-                smallPower, Gap(11), Glyph("M1,1 L6,6 11,1", 10, faint));
-            compact = ButtonFor("Expand island", "expand", pill, 201, 30, Brushes.Transparent);
-            // A tooltip at the hover target would cover the expanded controls.
-            compact.ToolTip = null;
+            smallPower.Width = 62;
+            smallTrack = ClockArt.Label("", 12, Brushes.White);
+            smallTrack.Width = style.Shape == "Wide" ? 158 : 111;
+            smallDate = ClockArt.Label("", 12, faint);
+            smallDate.Width = 92;
+            var pill = Row();
+            string motif = Wave;
+            if (style.Motif == "Cat") motif = "M1,2 L6,6 Q11,4 16,6 L21,2 21,13 Q21,20 11,20 Q1,20 1,13 Z M7,11 L7,13 M15,11 L15,13 M10,15 L11,16 12,15";
+            if (style.Motif == "Moon") motif = ShellStyle.Icons[5];
+            if (style.Motif == "Orbit") motif = "M11,2 A9,9 0 1 1 10.99,2 M1,16 Q11,16 21,5";
+            if (style.Motif == "Pulse") motif = "M1,11 L6,11 9,3 13,19 16,11 21,11";
+            if (style.Motif != "None") pill.Children.Add(Glyph(motif, 17, signal));
+            if (style.Clock) pill.Children.Add(smallTime);
+            if (style.Date) pill.Children.Add(smallDate);
+            if (style.Media) pill.Children.Add(smallTrack);
+            if (style.Battery) pill.Children.Add(smallPower);
+            if (pill.Children.Count == 0) pill.Children.Add(ClockArt.Label("VantaGlass", 12, signal));
+            pill.Children.Add(Gap(4));
+            pill.Children.Add(Glyph(style.Anchor.StartsWith("Top") ? "M1,1 L6,6 11,1" : "M1,6 L6,1 11,6", 10, faint));
+            pill.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+            double inset = style.Shape == "Wide" ? 62 : style.Shape == "Compact" ? 12 : 32;
+            double width = Math.Ceiling(pill.DesiredSize.Width) + inset;
+            compactTrigger = ButtonFor("Expand island", "expand", pill, width, SmallHeight - 4, Brushes.Transparent);
+            compactTrigger.ToolTip = null;
+            compact = Row(compactTrigger);
+            smallWidth = width + 5;
+            if (style.CompactActions)
+            {
+                compact.Children.Insert(0, CompactShortcut(style.Shortcuts[0]));
+                compact.Children.Add(CompactShortcut(style.Shortcuts[1]));
+                smallWidth += 64;
+            }
 
             details = new StackPanel { Margin = new Thickness(12, 3, 12, 10) };
             time = ClockArt.Label("", 14, Brushes.White);
@@ -129,13 +216,45 @@ namespace VantaGlass
             var mix = Row(sound, Gap(2), rail, Gap(2), percent, Gap(11), display);
             mix.Height = 49;
             details.Children.Add(mix);
-            details.Children.Add(Row(Shortcut("Apps", "apps", ShellStyle.Icons[0], 86, 36), Gap(6),
-                Shortcut("Focus", "focus", ShellStyle.Icons[2], 86, 36), Gap(6),
-                Shortcut("Wheel", "wheel", "M11,1 A10,10 0 1 1 10.99,1 M11,7 A4,4 0 1 1 10.99,7", 86, 36),
-                Gap(6), Shortcut("Studio", "studio", ShellStyle.Icons[8], 86, 36)));
+            darker = ButtonFor("Decrease display brightness", "darker", Glyph("M1,5 L11,5", 13, Brushes.White), 38, 30, wash);
+            brighter = ButtonFor("Increase display brightness", "brighter", Glyph("M1,6 L11,6 M6,1 L6,11", 13, Brushes.White), 38, 30, wash);
+            brightness = ClockArt.Label("", 12, signal);
+            brightness.Width = 55;
+            lightRow = Row(Glyph(ShellStyle.Icons[1], 17, signal), Gap(9), ClockArt.Label("Brightness", 12, faint),
+                Gap(112), darker, brightness, brighter);
+            lightRow.Height = 36;
+            lightRow.Visibility = Visibility.Collapsed;
+            details.Children.Add(lightRow);
+            if (style.Shelf)
+            {
+                var shelf = Row();
+                foreach (string key in style.Shortcuts)
+                {
+                    int id = Array.IndexOf(IslandSettings.Commands, key);
+                    if (shelf.Children.Count > 0) shelf.Children.Add(Gap(6));
+                    shelf.Children.Add(Shortcut(IslandSettings.Captions[id], key, ShellStyle.Icons[id], 86, 36));
+                }
+                details.Children.Add(shelf);
+            }
             SetMedia("Nothing playing", "Open a media app", false, false, false, false);
             SetVolume(null, false);
             Expanded = false;
+        }
+
+        Button CompactShortcut(string key)
+        {
+            int id = Array.IndexOf(IslandSettings.Commands, key);
+            return ButtonFor(IslandSettings.Captions[id], key, Glyph(ShellStyle.Icons[id], 14, signal),
+                32, SmallHeight - 4, Brushes.Transparent);
+        }
+
+        internal void SetBrightness(int? amount)
+        {
+            bool visible = amount.HasValue;
+            brightness.Text = visible ? amount.Value + "%" : "";
+            if (visible == (lightRow.Visibility == Visibility.Visible)) return;
+            lightRow.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (Expanded) Height += visible ? 36 : -36;
         }
 
         static FrameworkElement Gap(double width) { return new Border { Width = width }; }
@@ -176,14 +295,14 @@ namespace VantaGlass
 
         Button Shortcut(string label, string key, string icon, double width, double height)
         {
-            return ButtonFor(label, key, Row(Glyph(icon, 14, signal), Gap(6), ClockArt.Label(label, 12, Brushes.White)),
+            return ButtonFor(label, key, Row(Glyph(icon, 14, signal), Gap(5), ClockArt.Label(label, label.Length > 7 ? 10 : 12, Brushes.White)),
                 width, height, wash);
         }
 
         internal void SetClock(string stamp, string day, string battery)
         {
             time.Text = smallTime.Text = stamp;
-            date.Text = day;
+            date.Text = smallDate.Text = day;
             power.Text = smallPower.Text = battery;
         }
 
@@ -196,7 +315,7 @@ namespace VantaGlass
         internal void SetMedia(string name, string by, bool active, bool canPlay, bool canPrev, bool canNext,
             bool generic = false)
         {
-            title.Text = name;
+            title.Text = smallTrack.Text = name;
             artist.Text = by;
             if (active != playing || generic != genericControls)
             {

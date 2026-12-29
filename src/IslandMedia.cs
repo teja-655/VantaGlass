@@ -1,4 +1,6 @@
 using System;
+using System.Management;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.Media.Control;
@@ -12,7 +14,9 @@ namespace VantaGlass
         GlobalSystemMediaTransportControlsSessionManager manager;
         GlobalSystemMediaTransportControlsSession session;
         IAudioEndpointVolume output;
-        bool reading, sending;
+        bool reading, sending, probing;
+        DateTime refreshLight;
+        int pendingLight;
         internal bool UsesShellControls { get; private set; }
 
         internal IslandMedia(IslandCard target)
@@ -26,7 +30,12 @@ namespace VantaGlass
         internal async void Refresh()
         {
             if (card == null) return;
-            if (!card.AdjustingVolume) ReadVolume();
+            if (card.Expanded)
+            {
+                if (!card.AdjustingVolume) ReadVolume();
+                if (!probing && DateTime.UtcNow >= refreshLight) AdjustLight(0);
+            }
+            else if (!card.ReadTrack) return;
             if (reading || sending || UsesShellControls) return;
             reading = true;
             try
@@ -103,6 +112,61 @@ namespace VantaGlass
             }
             finally { sending = false; }
             Refresh();
+        }
+
+        // An unavailable laptop panel leaves the Display shortcut in place. External
+        // screens are never addressed through vendor-specific brightness controls.
+        internal async void AdjustLight(int delta)
+        {
+            if (card == null || !card.Expanded) return;
+            if (probing) { pendingLight = IslandSettings.Clamp(pendingLight + delta, -100, 100); return; }
+            probing = true;
+            try
+            {
+                int? value = await Task.Run(() => PanelBrightness(delta));
+                if (card != null)
+                {
+                    refreshLight = DateTime.UtcNow.AddSeconds(value.HasValue ? 10 : 90);
+                    card.SetBrightness(value);
+                }
+            }
+            finally { probing = false; }
+            if (pendingLight != 0)
+            {
+                int amount = pendingLight; pendingLight = 0;
+                AdjustLight(amount);
+            }
+        }
+
+        static int? PanelBrightness(int delta)
+        {
+            try
+            {
+                var scope = new ManagementScope(@"\\.\root\wmi");
+                scope.Options.Timeout = TimeSpan.FromSeconds(2);
+                using (var query = new ManagementObjectSearcher(scope, new ObjectQuery(
+                    "SELECT CurrentBrightness, InstanceName FROM WmiMonitorBrightness WHERE Active = True")))
+                using (var panels = query.Get())
+                foreach (ManagementObject panel in panels)
+                using (panel)
+                {
+                    int current = Convert.ToInt32(panel["CurrentBrightness"]);
+                    if (delta == 0) return current;
+                    int amount = IslandSettings.Clamp(current + delta, 5, 100);
+                    using (var writer = new ManagementObjectSearcher(scope, new ObjectQuery(
+                        "SELECT * FROM WmiMonitorBrightnessMethods WHERE Active = True")))
+                    using (var outputs = writer.Get())
+                    foreach (ManagementObject output in outputs)
+                    using (output)
+                    {
+                        if (!Object.Equals(panel["InstanceName"], output["InstanceName"])) continue;
+                        object result = output.InvokeMethod("WmiSetBrightness", new object[] { (uint)0, (byte)amount });
+                        return Convert.ToUInt32(result) == 0 ? amount : current;
+                    }
+                }
+            }
+            catch (Exception) { /* No standard WMI brightness provider on this device. */ }
+            return null;
         }
 
         // Core Audio output only. Resolve the default endpoint on refresh so Bluetooth

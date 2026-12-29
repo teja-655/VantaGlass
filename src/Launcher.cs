@@ -302,6 +302,7 @@ namespace VantaGlass
         readonly TextBlock note;
         readonly Action<List<string>> onChanged;
         readonly List<string> pins;
+        readonly Options preferences;
         readonly Dictionary<string, Button> navigation = new Dictionary<string, Button>();
         string group;
         bool disposed;
@@ -311,7 +312,11 @@ namespace VantaGlass
         const string Hint = "Enter   Open      •      Ctrl+D   Pin or unpin      •      Esc   Back";
         T Find<T>(string name) where T : class { return (T)view.FindName(name); }
         public Launcher(List<string> pins, Action<List<string>> changed)
+            : this(new Options { Pins=pins },changed) {}
+        public Launcher(Options options, Action<List<string>> changed)
         {
+            preferences=options;
+            var pins=options.Pins;
             this.pins = (pins ?? new List<string>()).Distinct(LaunchCatalog.ById).ToList();
             onChanged = changed;
             Title = "VantaGlass  ·  App library";
@@ -322,16 +327,12 @@ namespace VantaGlass
             FontFamily = new FontFamily("Segoe UI");
             UseLayoutRounding = true;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            var area = SystemParameters.WorkArea;
-            double scale = Math.Min(1, Math.Min((area.Width - 20) / 958, (area.Height - 20) / 618));
-            Width = 958 * scale;
-            Height = 618 * scale;
-            using (var s = typeof(Launcher).Assembly.GetManifestResourceStream("Launcher.xaml"))
-                view = (Viewbox)XamlReader.Load(s);
+            view = DockAppearance.LibraryView(options);
             Content = view;
             search = Find<TextBox>("Query");
             tiles = Find<ListBox>("GridApps");
             note = Find<TextBlock>("Note");
+            SizeLibrary();
 
             AddSource(All, "\uECA5");
             AddSource(Pinned, "\uE735");
@@ -361,16 +362,43 @@ namespace VantaGlass
             PreviewTextInput += delegate(object sender, TextCompositionEventArgs e)
             {
                 if (search.IsKeyboardFocused || String.IsNullOrEmpty(e.Text) || Char.IsControl(e.Text[0])) return;
-                search.Focus();
+                FocusSearch();
                 search.SelectedText = e.Text;
                 search.CaretIndex = search.Text.Length;
                 e.Handled = true;
             };
-            Loaded += delegate { search.Focus(); };
-            Closed += delegate { disposed = true; LaunchCatalog.Updated -= IndexReady; };
+            Loaded += delegate { if (preferences.HideStartSearch && !revealSearch) tiles.Focus(); else search.Focus(); };
+            SystemParameters.StaticPropertyChanged+=ResizeLibrary;
+            Closed += delegate {
+                disposed = true; LaunchCatalog.Updated -= IndexReady;
+                SystemParameters.StaticPropertyChanged-=ResizeLibrary;
+            };
             LaunchCatalog.Updated += IndexReady;
             LaunchCatalog.Load(Dispatcher, false);
             IndexReady();
+        }
+        bool revealSearch;
+        internal void FocusSearch()
+        {
+            revealSearch=true;
+            Find<Border>("SearchBox").Visibility=Visibility.Visible;
+            search.Focus();
+        }
+        void ResizeLibrary(object sender,PropertyChangedEventArgs e)
+        {
+            if(e.PropertyName=="WorkArea" && !disposed)Dispatcher.BeginInvoke(new Action(SizeLibrary));
+        }
+        void SizeLibrary()
+        {
+            if(disposed)return;
+            Rect area=SystemParameters.WorkArea;
+            double zoom=Math.Max(.1,Math.Min(preferences.LauncherSize/100d,
+                Math.Min((area.Width-20)/958,(area.Height-20)/618)));
+            Width=958*zoom;Height=618*zoom;
+            if(IsLoaded){
+                Left=Math.Max(area.Left,Math.Min(area.Right-Width,Left));
+                Top=Math.Max(area.Top,Math.Min(area.Bottom-Height,Top));
+            }
         }
         void DragHeader(object sender, MouseButtonEventArgs e)
         {
@@ -401,7 +429,7 @@ namespace VantaGlass
             {
                 group = name;
                 if (search.Text.Length == 0) Draw(); else search.Clear();
-                search.Focus();
+                if(search.IsVisible)search.Focus();else tiles.Focus();
             };
             navigation.Add(name, button);
             Find<StackPanel>("Sources").Children.Add(button);
@@ -446,8 +474,8 @@ namespace VantaGlass
             foreach (var pair in navigation)
             {
                 bool active = pair.Key == scope;
-                pair.Value.Background = active ? LaunchCatalog.Paint("#49202D") : Brushes.Transparent;
-                pair.Value.BorderBrush = active ? LaunchCatalog.Paint("#722A3B") : Brushes.Transparent;
+                pair.Value.Background = active ? DockAppearance.Selection(preferences,65) : Brushes.Transparent;
+                pair.Value.BorderBrush = active ? DockAppearance.Selection(preferences,130) : Brushes.Transparent;
                 pair.Value.Foreground = active ? LaunchCatalog.Paint("#FFE6EA") : LaunchCatalog.Paint("#D8D5E0");
             }
             var indexed = LaunchCatalog.Entries;
@@ -537,7 +565,7 @@ namespace VantaGlass
             var control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             var selected = tiles.SelectedItem as LaunchEntry;
             if (e.Key == Key.Escape) { if (search.Text.Length > 0) search.Clear(); else Close(); }
-            else if (control && e.Key == Key.F) { search.Focus(); search.SelectAll(); }
+            else if (control && e.Key == Key.F) { FocusSearch(); search.SelectAll(); }
             else if (control && e.Key == Key.D) SetPin(selected);
             else if (e.Key == Key.F5) RefreshCatalog();
             else if (e.Key == Key.Enter && (search.IsKeyboardFocused || tiles.IsKeyboardFocusWithin)) Open(selected);
@@ -559,6 +587,16 @@ namespace VantaGlass
 
     internal sealed class AppDock : Window
     {
+        readonly Options options;
+        readonly DispatcherTimer monitor=new DispatcherTimer(DispatcherPriority.Background);
+        readonly Viewbox surface=new Viewbox {StretchDirection=StretchDirection.DownOnly};
+        readonly Border handle=new Border { Height=6,CornerRadius=new CornerRadius(3),Width=100,
+            ToolTip="Show dock",Background=LaunchCatalog.Paint("#B8DEDDE5") };
+        TextBlock clock;
+        bool solid,hidden;
+        DateTime seen=DateTime.UtcNow;
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr window);
         readonly Action<string> command;
         readonly StackPanel row;
         readonly ControlTemplate template;
@@ -575,7 +613,10 @@ namespace VantaGlass
         </ControlTemplate>";
 
         public AppDock(List<string> pins, Action<string> command)
+            : this(new Options{Pins=pins},command){}
+        public AppDock(Options settings,Action<string> command)
         {
+            options=settings;
             this.command = command;
             Title = "VantaGlass  ·  Dock";
             WindowStyle = WindowStyle.None;
@@ -588,22 +629,47 @@ namespace VantaGlass
             UseLayoutRounding = true;
             row = new StackPanel { Orientation = Orientation.Horizontal };
             template = (ControlTemplate)XamlReader.Parse(ButtonXaml);
-            Content = new Border
-            {
-                Child = row, CornerRadius = new CornerRadius(18), Padding = new Thickness(5),
-                Background = LaunchCatalog.Paint("#E615151C"), BorderBrush = LaunchCatalog.Paint("#624E4654"), BorderThickness = new Thickness(1)
-            };
+            Topmost=options.DockAlways;
+            Content=surface;
             SizeChanged += delegate { Position(); };
-            Loaded += delegate { Position(); };
+            monitor.Interval=TimeSpan.FromSeconds(options.DockAuto||options.DockSolidMax?1:10);
+            monitor.Tick+=RefreshState;
+            MouseEnter+=delegate{seen=DateTime.UtcNow;if(hidden)SetHidden(false);};
+            MouseLeave+=delegate{seen=DateTime.UtcNow;};
+            Loaded += delegate {
+                Position();
+                if(options.DockAuto || options.DockTime || options.DockSolidMax)monitor.Start();
+            };
             LaunchCatalog.Updated += Rebuild;
             SystemParameters.StaticPropertyChanged += WorkAreaChanged;
             Closed += delegate
             {
+                monitor.Stop();
+                monitor.Tick-=RefreshState;
                 LaunchCatalog.Updated -= Rebuild;
                 SystemParameters.StaticPropertyChanged -= WorkAreaChanged;
             };
             LaunchCatalog.Load(Dispatcher, false);
-            RefreshPins(pins);
+            RefreshPins(settings.Pins);
+        }
+        void SetHidden(bool hide)
+        {
+            hidden=hide;
+            Content=hide?(object)handle:surface;
+            Position();
+        }
+        void RefreshState(object sender, EventArgs e)
+        {
+            if(clock!=null)clock.Text=DateTime.Now.ToString(options.TwentyFour?"HH:mm":"h:mm tt");
+            if(options.DockAuto && !hidden && !IsMouseOver && !IsKeyboardFocusWithin &&
+                DateTime.UtcNow-seen>TimeSpan.FromSeconds(3))SetHidden(true);
+            if(options.DockSolidMax){
+                var active=GetForegroundWindow();
+                if(active!=new WindowInteropHelper(this).Handle && active!=IntPtr.Zero){
+                    bool maximized=IsZoomed(active);
+                    if(maximized!=solid){solid=maximized;Rebuild();}
+                }
+            }
         }
         public void RefreshPins(List<string> pins)
         {
@@ -617,8 +683,10 @@ namespace VantaGlass
         void Position()
         {
             Rect area = SystemParameters.WorkArea;
-            Left = Math.Round(area.Left + (area.Width - ActualWidth) / 2);
-            Top = Math.Round(area.Bottom - ActualHeight - 11);
+            double gap=options.DockFloat?options.DockGap:0;
+            Left=Math.Round(options.DockAnchor=="Left"?area.Left+gap:
+                options.DockAnchor=="Right"?area.Right-ActualWidth-gap:area.Left+(area.Width-ActualWidth)/2);
+            Top=Math.Round(options.DockEdge=="Top"?area.Top+gap:area.Bottom-ActualHeight-gap);
         }
         Button Add(string tip, string glyph, bool primary)
         {
@@ -630,6 +698,8 @@ namespace VantaGlass
                 Background = primary ? LaunchCatalog.Paint("#552130") : Brushes.Transparent
             };
             AutomationProperties.SetName(b, tip);
+            DockAppearance.StyleButton(b,options,DockAppearance.Accent(options),primary);
+            if(primary)b.Tag="edge";
             row.Children.Add(b);
             return b;
         }
@@ -637,7 +707,10 @@ namespace VantaGlass
         {
             row.Children.Clear();
             Add("App library", "\uECA5", true).Click += delegate { command("apps"); };
-            int limit = Math.Max(0, Math.Min(12, (int)((SystemParameters.WorkArea.Width - 150) / 46)));
+            if(options.DockSearch)Add("Search apps","\uE721",false).Click+=delegate{command("search");};
+            int size=DockAppearance.Size(options);
+            surface.MaxWidth=Math.Max(100,SystemParameters.WorkArea.Width-2*(options.DockFloat?options.DockGap:0));
+            int limit=Math.Max(0,Math.Min(16,(int)((surface.MaxWidth-(options.DockTime?100:0)-36)/(size+12))-(options.DockSearch?3:2)));
             int shown = 0;
             foreach (string key in pins)
             {
@@ -645,7 +718,7 @@ namespace VantaGlass
                 var item = LaunchCatalog.Entries.FirstOrDefault(app => LaunchCatalog.ById.Equals(key, app.Key));
                 if (item == null) continue;
                 var b = Add(item.Name, "", false);
-                var content = new Grid { Width = 31, Height = 31 };
+                var content = new Grid { Width = size*.70, Height = size*.70 };
                 var initial = new TextBlock
                 {
                     Text = item.Initial, VerticalAlignment = VerticalAlignment.Center,
@@ -671,12 +744,12 @@ namespace VantaGlass
                 };
                 shown++;
             }
-            row.Children.Add(new Border
-            {
-                Width = 1, Height = 22, Background = LaunchCatalog.Paint("#53505E"),
-                Margin = new Thickness(6, 0, 6, 0)
-            });
-            Add("Open VantaGlass", "\uE713", false).Click += delegate { command("studio"); };
+            var studio=Add("Open VantaGlass", "\uE713", false);
+            studio.Tag="edge";
+            studio.Click += delegate { command("studio"); };
+            clock=options.DockTime?DockAppearance.Clock(options):null;
+            if(clock!=null)row.Children.Add(clock);
+            surface.Child=DockAppearance.Shape(options,row,solid);
         }
     }
 }

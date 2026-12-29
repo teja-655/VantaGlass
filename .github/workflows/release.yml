@@ -3,7 +3,7 @@ name: Windows build and release
 'on':
   push:
     branches: [main]
-    tags: [v1.0.0]
+    tags: [v2.0.0]
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,12 @@ jobs:
         run: ./build.ps1 -Test
 
   release:
-    if: github.ref == 'refs/tags/v1.0.0' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/tags/v2.0.0' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
       contents: write
-    concurrency: vantaglass-v1.0.0
+    concurrency: vantaglass-v2.0.0
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -42,8 +42,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'v1.0.0'
-          $zip = 'build/VantaGlass-1.0.0-win-x64.zip'
+          $tag = 'v2.0.0'
+          $zip = 'build/VantaGlass-2.0.0-win-x64.zip'
           $commit = git rev-parse HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Could not identify the build commit.' }
           $existing = git tag --list $tag

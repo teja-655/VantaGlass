@@ -12,8 +12,13 @@ namespace VantaGlass
     {
         internal static int Run(bool render)
         {
-            int count=EngineChecks.Run()+ModelChecks.Run();
+            int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run();
             var options=new Options();
+            if(Options.Faces.Length!=6 || options.Scale!=1.5)throw new InvalidOperationException("Clock preset defaults");
+            if(DirectWallpaper.Parse("http://invalid.local/file.mp4")!=null || DirectWallpaper.Parse("https://localhost/clip.mp4")!=null ||
+               DirectWallpaper.Parse("https://example.com/payload.exe")!=null || DirectWallpaper.Parse("https://example.com/wall.mp4")==null)
+                throw new InvalidOperationException("Direct link parsing failed.");
+            count+=2;
             options.Choose("eclipse",DateTime.Now);
             foreach(var s in Store.Library(options)) {
                 if(!s.Available || !File.Exists(s.Poster))throw new InvalidDataException("Missing "+s.Name);
@@ -41,7 +46,7 @@ namespace VantaGlass
             try{Look.Decode(encoded.Replace("sakura","file:///example.mp4"));}catch(InvalidDataException){rejected=true;}
             if(!rejected)throw new InvalidDataException("External scene was accepted by the look importer.");
             count+=3;
-            foreach(var file in new[]{"Crimson Hours","Quiet Glass"}){
+            foreach(var file in new[]{"Crimson Hours","Quiet Glass","Midnight Glass"}){
                 var look=Look.Decode(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"looks",file+".vglass")));
                 if(look.Still!=(file=="Quiet Glass") || !look.Clock)throw new InvalidDataException("Unexpected look defaults.");
                 count++;
@@ -58,7 +63,7 @@ namespace VantaGlass
             var folder=Path.Combine(Environment.CurrentDirectory,"docs");
             if(render)Directory.CreateDirectory(folder);
             var view=(FrameworkElement)win.Content;
-            string[] files={"studio","schedule","clock","island","pointers","focus","settings"};
+            string[] files={"studio","schedule","clock","island","pointers","focus","settings","dock","widgets","lock","wheel","display","playlist","stats","rules"};
             int count=0;
             for(int i=0;i<files.Length;i++){
                 if(i==5) {

@@ -22,6 +22,20 @@ namespace VantaGlass
         MediaElement player;
         Grid canvas;
         string file, poster;
+        int screenIndex;
+        Options settings=new Options();
+        GifLoop gif;
+        bool secondary,forcedPause,still;
+        internal void Configure(Options value,int monitor,bool silent,bool blocked)
+        {
+            bool reattach=screenIndex!=monitor || (still!=value.AlwaysStill && String.Equals(Path.GetExtension(file),".gif",StringComparison.OrdinalIgnoreCase));
+            still=value.AlwaysStill;
+            settings=value;screenIndex=monitor;secondary=silent;forcedPause=blocked;
+            if(reattach && file!=null){Reload();return;}
+            if(canvas!=null)
+                foreach(FrameworkElement layer in canvas.Children)ColorGrade.Apply(layer,value,(int)canvas.ActualWidth,(int)canvas.ActualHeight);
+            ApplyPolicy();
+        }
         string battery = "Half";
         bool pauseCovered = true, paused, locked, sleeping, disposed, subscribed;
         bool hasImage, opened, playing, retriedStall;
@@ -46,7 +60,7 @@ namespace VantaGlass
         {
             switch ((Path.GetExtension(path) ?? "").ToLowerInvariant())
             {
-                case ".mp4": case ".m4v": case ".wmv": case ".mov": case ".avi": return true;
+                case ".mp4": case ".m4v": case ".wmv": case ".mov": case ".avi": case ".webm": case ".mkv": return true;
                 default: return false;
             }
         }
@@ -155,7 +169,7 @@ namespace VantaGlass
         {
             Send(delegate {
                 if (file == null) return;
-                if (!IsActive || !desktop.Present(host.Handle)) Reload();
+                if (!IsActive || !desktop.Present(host.Handle,screenIndex)) Reload();
                 else ApplyPolicy();
             });
         }
@@ -171,10 +185,13 @@ namespace VantaGlass
                 host.SizeToContent = SizeToContent.Manual;
                 canvas = new Grid { ClipToBounds = true, Background = Brushes.Black, IsHitTestVisible = false };
                 host.RootVisual = canvas;
-                if (!desktop.Present(host.Handle)) { WaitForExplorer(); return; }
+                if (!desktop.Present(host.Handle,screenIndex)) { WaitForExplorer(); return; }
                 hostAttempts = 0;
                 bool video = IsVideo(file);
                 hasImage = PutImage(video ? poster : file);
+                if(hasImage && settings.Fade && settings.FadeTime>0){
+                    canvas.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(.12,1,TimeSpan.FromMilliseconds(settings.FadeTime)));
+                }
                 if (!video && !hasImage)
                 {
                     ReleaseSurface();
@@ -182,7 +199,12 @@ namespace VantaGlass
                     return;
                 }
                 Status = "Still image";
-                if (video) LoadMovie();
+                if(video)LoadMovie();
+                else if(Path.GetExtension(file).ToLowerInvariant()==".gif"&&!settings.AlwaysStill){
+                    try{
+                        gif=new GifLoop(file,(Image)canvas.Children[0]);ApplyPolicy();
+                    }catch(Exception){Status="GIF unavailable. Showing still.";}
+                }
                 if (IsActive) check.Start();
             }
             catch (Exception)
@@ -205,7 +227,9 @@ namespace VantaGlass
                 source.UriSource = new Uri(Path.GetFullPath(path));
                 source.EndInit();
                 source.Freeze();
-                canvas.Children.Add(new Image { Source = source, Stretch = Stretch.UniformToFill });
+                var image=new Image{Source=source};
+                ColorGrade.Apply(image,settings,source.PixelWidth,source.PixelHeight);
+                canvas.Children.Add(image);
                 return true;
             }
             catch (Exception) { return false; }
@@ -223,6 +247,7 @@ namespace VantaGlass
             player.MediaOpened += Opened;
             player.MediaFailed += Failed;
             player.MediaEnded += Ended;
+            ColorGrade.Apply(player,settings,1920,1080);
             canvas.Children.Add(player);
             player.Source = new Uri(file);
             Status = "Opening video";
@@ -287,12 +312,22 @@ namespace VantaGlass
 
         void ApplyPolicy()
         {
-            if (!opened || player == null || !IsActive) return;
+            if(!IsActive || (gif==null && (!opened||player==null)))return;
             try
             {
                 bool mobile = Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline;
-                string hold = HoldReason(paused, sleeping || locked, mobile, battery,
-                                         pauseCovered && desktop.Covered());
+                bool hidden=desktop.Covered(screenIndex);
+                bool full=Foreground.Full();
+                string hold = HoldReason(paused, sleeping || locked, mobile, battery,pauseCovered && hidden);
+                if(hold==null && forcedPause)hold="Paused for app";
+                if(hold==null && settings.PauseFull && full)hold="Paused in full screen";
+                if(hold==null && settings.OnlyPlugged && mobile)hold="Waiting for AC";
+                double speed=PlaybackRate(mobile,battery)*settings.Speed/100d;
+                if(gif!=null){
+                    gif.Set(hold==null,speed);Status=hold??"Playing GIF";return;
+                }
+                player.Volume=settings.Volume/100d;
+                player.IsMuted=settings.Muted||secondary||(settings.MuteFull&&full);
                 if (hold != null)
                 {
                     if (playing) player.Pause();
@@ -304,7 +339,6 @@ namespace VantaGlass
                     Status = hold;
                     return;
                 }
-                double speed = PlaybackRate(mobile, battery);
                 if (player.SpeedRatio != speed) player.SpeedRatio = speed;
                 if (!playing)
                 {
@@ -312,7 +346,7 @@ namespace VantaGlass
                     player.Opacity = 1;
                 }
                 playing = true;
-                Status = speed == 1.0 ? "Playing" : "Half speed on battery";
+                Status = speed == 1.0 ? "Playing" : "Playing   "+speed.ToString("0.##")+"×";
             }
             catch (Exception) { VideoUnavailable(); }
         }
@@ -338,7 +372,7 @@ namespace VantaGlass
                 Attach();
                 return;
             }
-            if (player == null) return;
+            if(player==null && gif==null)return;
             ApplyPolicy();
             if (player == null || (opened && !playing)) return;
             try
@@ -381,6 +415,7 @@ namespace VantaGlass
         void ReleaseSurface()
         {
             check.Stop();
+            if(gif!=null){gif.Dispose();gif=null;}
             ClosePlayer();
             if (host != null && !host.IsDisposed) host.Dispose();
             host = null;

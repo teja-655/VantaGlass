@@ -135,11 +135,12 @@ namespace VantaGlass
             return SendMessageTimeout(bar,ThemeChanged,IntPtr.Zero,IntPtr.Zero,AbortIfHung|Block,200,out result)!=IntPtr.Zero;
         }
 
-        internal static IntPtr PrepareCursor(string file)
+        internal static IntPtr PrepareCursor(string file,int size=0)
         {
             const uint Cursor=2,FromFile=0x10,DefaultSize=0x40;
-            IntPtr source=LoadImage(IntPtr.Zero,file,Cursor,0,0,FromFile|DefaultSize);
+            IntPtr source=LoadImage(IntPtr.Zero,file,Cursor,size,size,FromFile|(size>0?0u:DefaultSize));
             if(source==IntPtr.Zero)throw new Win32Exception(Marshal.GetLastWin32Error(),"Windows could not read "+Path.GetFileName(file)+".");
+            if(size>0)return source;
             try
             {
                 // No LR_COPYRETURNORG. SetSystemCursor consumes its own private copy.
