@@ -1,0 +1,19 @@
+{
+  "Version": 1,
+  "Day": "crossing",
+  "Night": "eclipse",
+  "Accent": "Pearl",
+  "StartDay": 420,
+  "StartNight": 1200,
+  "WeekendDay": 540,
+  "WeekendNight": 1260,
+  "Weekends": true,
+  "Clock": true,
+  "Island": false,
+  "Glass": true,
+  "Dock": false,
+  "Meter": false,
+  "TwentyFour": false,
+  "Still": true,
+  "Scale": 0.75
+}

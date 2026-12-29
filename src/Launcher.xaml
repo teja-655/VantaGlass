@@ -1,0 +1,194 @@
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         Stretch="Uniform" StretchDirection="DownOnly" SnapsToDevicePixels="True">
+  <Viewbox.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#EAE8EF"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Plate" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"
+                    Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Background" Value="#303039"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="#FF7990"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Plate" Property="Background" Value="#51303A"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="GroupLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#ADAAB7"/>
+      <Setter Property="Margin" Value="14,16,0,6"/>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Focusable="False" Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0"/>
+              </Track.DecreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb MinHeight="22">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border x:Name="Bar" Margin="2,0" CornerRadius="3" Background="#53505E"/>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bar" Property="Background" Value="#A598A5"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Bar" Property="Background" Value="#FF6882"/></Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Focusable="False" Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0"/>
+              </Track.IncreaseRepeatButton>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="ToolTip" Value="{Binding Description}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Tile" CornerRadius="11" Margin="4" BorderThickness="1" BorderBrush="#292930" Background="#18181E">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="49"/><RowDefinition Height="34"/></Grid.RowDefinitions>
+                <Border CornerRadius="10" VerticalAlignment="Center" HorizontalAlignment="Center" Width="34" Height="34" Background="#30252E">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Visibility" Value="Collapsed"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="#FFC2CE" Text="{Binding Initial}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Image Source="{Binding Icon}" Width="35" Height="35" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Grid.Row="1" Text="{Binding Name}" TextAlignment="Center" Foreground="#EFEEF5" FontSize="12"
+                           LineHeight="15" LineStackingStrategy="BlockLineHeight" MaxHeight="31" Margin="3,0,3,0"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <Button x:Name="Pin" AutomationProperties.Name="{Binding PinLabel}" ToolTip="{Binding PinLabel}"
+                        Content="&#xE734;" FontFamily="Segoe MDL2 Assets" Foreground="#CECCD5"
+                        FontSize="13" Width="27" Height="27" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,2,2,0" Focusable="False" Opacity="0.45"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="#23232C"/>
+                <Setter TargetName="Tile" Property="BorderBrush" Value="#56525E"/>
+                <Setter TargetName="Pin" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="#2F1923"/>
+                <Setter TargetName="Tile" Property="BorderBrush" Value="#A63750"/>
+                <Setter TargetName="Pin" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#FF7990"/></Trigger>
+              <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                <Setter TargetName="Pin" Property="Content" Value="&#xE735;"/>
+                <Setter TargetName="Pin" Property="Opacity" Value="1"/>
+                <Setter TargetName="Pin" Property="Foreground" Value="#FF647D"/>
+              </DataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Viewbox.Resources>
+  <Border Width="958" Height="618" Background="#0E0E12" BorderBrush="#47424D" BorderThickness="1" CornerRadius="18">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="198"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Background="#141419" BorderThickness="0,0,1,0" BorderBrush="#2B2932" CornerRadius="17,0,0,17">
+        <Grid>
+          <Canvas Width="196" Height="74" VerticalAlignment="Bottom" IsHitTestVisible="False">
+            <Path Data="M 1,57 L 1,0 L 196,0 L 196,74 L 18,74 A 17,17 0 0 1 1,57 Z">
+              <Path.Fill>
+                <RadialGradientBrush Center="0.5,1.1" GradientOrigin="0.5,1.1" RadiusX="0.60" RadiusY="1.10">
+                  <GradientStop Color="#CE183C" Offset="0"/><GradientStop Color="#48101F" Offset="0.45"/><GradientStop Color="#00141419" Offset="1"/>
+                </RadialGradientBrush>
+              </Path.Fill>
+            </Path>
+            <Path Data="M 5,65 Q 85,12 196,53 L 196,74 L 18,74 Q 10,74 5,65 Z" Fill="#110E15"/>
+            <Path Data="M 5,65 Q 85,12 196,53" Stroke="#AD3850" StrokeThickness="1"/>
+          </Canvas>
+          <StackPanel Margin="11,0,11,0">
+            <StackPanel x:Name="Brand" Orientation="Horizontal" Height="73" Margin="13,0,0,0" Background="Transparent">
+              <Path Data="M 0,0 L 7,0 L 15,18 L 11,26 Z M 12,26 L 22,0 L 29,0 L 18,26 Z" Fill="#FF4665" VerticalAlignment="Center"/>
+              <TextBlock Text="VantaGlass" FontSize="17" Foreground="#FFF7FA" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource GroupLabel}">LIBRARY</TextBlock>
+            <StackPanel x:Name="Sources"/>
+            <TextBlock Style="{StaticResource GroupLabel}">FOLDERS</TextBlock>
+            <StackPanel x:Name="Folders"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions><RowDefinition Height="75"/><RowDefinition Height="490"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid x:Name="Header" Margin="23,0,13,0" Background="Transparent">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock x:Name="Heading" Text="All apps" FontSize="25" Foreground="#FCFBFF" FontWeight="SemiBold"/>
+            <Border Background="#3F1B26" VerticalAlignment="Center" CornerRadius="12" Padding="10,2" Margin="11,3,0,0">
+              <TextBlock x:Name="Count" FontSize="12" Foreground="#FF95A8" FontWeight="SemiBold"/>
+            </Border>
+          </StackPanel>
+          <Border x:Name="SearchBox" HorizontalAlignment="Right" Width="293" Height="39" Margin="0,0,53,0" BorderBrush="#38363E" BorderThickness="1" CornerRadius="11" Background="#1B1B21">
+            <Grid Margin="12,0,5,0">
+              <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="#FF8096" FontSize="15" VerticalAlignment="Center"/>
+              <TextBlock x:Name="Hint" Text="Search all apps" IsHitTestVisible="False" Foreground="#B7B5C1" Margin="28,0,0,0" VerticalAlignment="Center"/>
+              <TextBox x:Name="Query" AutomationProperties.Name="Search all apps" VerticalContentAlignment="Center"
+                       Margin="25,1,30,1" FontSize="14" Background="Transparent" Foreground="#FFFFFF" BorderThickness="0"
+                       SelectionBrush="#C13450" CaretBrush="#FF7189" MaxLength="80"/>
+              <Button x:Name="Clear" FontFamily="Segoe MDL2 Assets" FontSize="11" Content="&#xE894;" AutomationProperties.Name="Clear search"
+                      ToolTip="Clear search" HorizontalAlignment="Right" Width="27" Height="27" Visibility="Collapsed"/>
+            </Grid>
+          </Border>
+          <Button x:Name="Exit" HorizontalAlignment="Right" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"
+                  FontSize="13" Height="38" Width="38" ToolTip="Close (Esc)" AutomationProperties.Name="Close"/>
+        </Grid>
+        <Grid Grid.Row="1">
+          <ListBox x:Name="GridApps" Margin="18,0,12,0" Background="Transparent" BorderThickness="0" Padding="0"
+                   ScrollViewer.CanContentScroll="False" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyboardNavigation.DirectionalNavigation="Contained">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="118" ItemHeight="98"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <TextBlock x:Name="Empty" Foreground="#C6C3CF" FontSize="15" MaxWidth="390" TextWrapping="Wrap" TextAlignment="Center"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+        </Grid>
+        <Border Grid.Row="2" BorderBrush="#272730" Margin="22,0,18,0" BorderThickness="0,1,0,0">
+          <Grid>
+            <TextBlock x:Name="Note" Margin="0,0,145,0" Foreground="#BEBCC7" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center"/>
+            <Button x:Name="Refresh" HorizontalAlignment="Right" Width="132" Height="34" ToolTip="Refresh apps (F5)" AutomationProperties.Name="Refresh apps">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Foreground="#FF7E93" Text="&#xE72C;" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock>Refresh apps</TextBlock>
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Viewbox>

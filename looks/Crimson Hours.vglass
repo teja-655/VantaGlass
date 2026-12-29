@@ -1,0 +1,19 @@
+{
+  "Version": 1,
+  "Day": "sakura",
+  "Night": "eclipse",
+  "Accent": "Auto",
+  "StartDay": 420,
+  "StartNight": 1200,
+  "WeekendDay": 540,
+  "WeekendNight": 1260,
+  "Weekends": false,
+  "Clock": true,
+  "Island": true,
+  "Glass": true,
+  "Dock": true,
+  "Meter": false,
+  "TwentyFour": true,
+  "Still": false,
+  "Scale": 1
+}
