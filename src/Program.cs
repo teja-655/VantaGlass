@@ -11,7 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Forms=System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("2.1.0.0")]
 [assembly:System.Reflection.AssemblyTitle("VantaGlass")]
 [assembly:System.Reflection.AssemblyProduct("VantaGlass")]
 namespace VantaGlass
@@ -21,9 +21,10 @@ namespace VantaGlass
         [STAThread]
         static int Main(string[] args)
         {
-            bool testing=args.Contains("--test-effects") || args.Contains("--test-videos") || args.Contains("--self-test") || args.Contains("--screenshots");
+            bool testing=args.Contains("--test-controls") || args.Contains("--test-effects") || args.Contains("--test-videos") || args.Contains("--self-test") || args.Contains("--screenshots");
             try {
                 var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
+                if(args.Contains("--test-controls")) return InteractionChecks.Run();
                 if(args.Contains("--test-videos")) return PlaybackChecks.Run();
                 if(args.Contains("--test-effects")) return MediaChecks.Run();
                 if(testing) return Checks.Run(args.Contains("--screenshots"));
@@ -37,7 +38,7 @@ namespace VantaGlass
                         try {
                             app.SessionEnding+=delegate {studio.Dispose();};
                             app.Exit+=delegate {studio.Dispose();};
-                            studio.Start(args.Contains("--tray"));
+                            studio.Start(args.Contains("--tray"),args.Contains("--windows"));
                             return app.Run();
                         } finally {activate.Unregister(null);}
                     }
@@ -109,7 +110,7 @@ namespace VantaGlass
             };
             win.StateChanged+=delegate {if(win.WindowState==WindowState.Minimized)EndPreview();};
         }
-        internal void Start(bool background)
+        internal void Start(bool background,bool windows)
         {
             handle=new WindowInteropHelper(win).EnsureHandle();
             HwndSource.FromHwnd(handle).AddHook(OnMessage);
@@ -129,9 +130,10 @@ namespace VantaGlass
             }
             if(!background || (!o.Enabled&&!o.ClockOnly)) Open();
             RefreshDesktop();
-            Navigate(2);
-            if(!o.Enabled && !o.ClockOnly && Store.Warning=="")Say("Try Clock only on your existing wallpaper, or start the full desktop.");
+            Navigate(windows?15:2);
+            if(!windows && !o.Enabled && !o.ClockOnly && Store.Warning=="")Say("Try Clock only on your existing wallpaper, or start the full desktop.");
             if(Store.Warning!="") Say(Store.Warning);
+            RecoverWindows();
             pulse.Interval=TimeSpan.FromSeconds(1);
             pulse.Tick+=delegate{Tick();};
             pulse.Start();
@@ -153,7 +155,7 @@ namespace VantaGlass
         {
             if(quitting)return;
             quitting=true;
-            pulse.Stop();StopPointerSample();
+            pulse.Stop();EndWindowsTrial();StopPointerSample();
             if(glow!=null)glow.Close();
             foreach(var p in extras)p.Dispose();
             otherAudio.Dispose();
@@ -260,6 +262,7 @@ namespace VantaGlass
         void Tick()
         {
             var now=DateTime.Now;
+            WindowsTick();
             SessionTick(now);
             if(CurrentId(now)!=activeId || (o.Override!="" && now.Ticks>=o.Until)) {
                 if(o.Until<=now.Ticks)o.Resume();

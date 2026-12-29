@@ -224,6 +224,7 @@ namespace VantaGlass
                     timer?w.Goal+" min   /   Visual timer":"Elapsed time");
                 if(timer)Ratio((double)elapsed/limit);
                 start.Content=done?"Again":w.Mark!=0?"Pause":w.Held>0?"Resume":"Start";
+                AutomationProperties.SetName(start,(string)start.Content);
             };
         }
         void Analog()

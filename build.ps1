@@ -5,7 +5,7 @@ try {
  $fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
  $compiler=Join-Path $fx 'csc.exe'
  if(!(Test-Path $compiler)){throw '64-bit Windows and .NET Framework 4.8 are required.'}
- $dest=Join-Path $PSScriptRoot 'build\2.0.0\VantaGlass'
+ $dest=Join-Path $PSScriptRoot 'build\2.1.0\VantaGlass'
  [void](New-Item -Path "$dest\media" -ItemType Directory -Force)
  $files='Crimson-Eclipse.png','Crimson-Eclipse-Live.mp4','Midnight-Sakura.png','Midnight-Sakura-Live.mp4','Sakura-Crossing.png'
  foreach($file in $files){Copy-Item -LiteralPath "media\$file" -Destination "$dest\media"}
@@ -32,20 +32,28 @@ try {
   & "$dest\VantaGlass.exe" --self-test | Out-Host
   if($LASTEXITCODE -ne 0){throw 'Self-tests failed.'}
  }
+ if($Test -or $Package){
+  & "$dest\VantaGlass.exe" --test-controls | Out-Host
+  if($LASTEXITCODE -ne 0){throw 'Interaction checks failed.'}
+ }
  if($Preview){
   & "$dest\VantaGlass.exe" --screenshots | Out-Host
   if($LASTEXITCODE -ne 0){throw 'Screenshot check failed.'}
  }
  if($Package){
-  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.0.0-win-x64.zip'
+  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.1.0-win-x64.zip'
   # Explicit allowlist prevents accidental inclusion of private imports and old build products.
   $bundle=@('VantaGlass.exe','LICENSE','README.md','MEDIA.md')
   foreach($file in $files){$bundle+='media/'+$file}
   foreach($look in $looks){$bundle+='looks/'+$look}
   [void](New-Item -Path "$dest\docs" -ItemType Directory -Force)
-  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules'){
+  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules','windows'){
    Copy-Item -LiteralPath "docs\$page.png" -Destination "$dest\docs"
    $bundle+="docs/$page.png"
+  }
+  foreach($guide in 'GUIDE','WINDOWS','TEST-REPORT','control-checks'){
+   Copy-Item -LiteralPath "docs\$guide.md" -Destination "$dest\docs"
+   $bundle+="docs/$guide.md"
   }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $stream=[IO.File]::Open($zip,[IO.FileMode]::Create)
