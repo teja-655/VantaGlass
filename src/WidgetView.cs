@@ -176,6 +176,7 @@ namespace VantaGlass
         {
             switch(w.Kind) {
                 case "watch": case "timer":TimeCounter();return;
+                case "meeting":MeetingPlanner();return;
                 case "month": case "week":CalendarCard();return;
                 case "analog":Analog();return;
             }
@@ -200,6 +201,45 @@ namespace VantaGlass
                             target.ToString("ddd, d MMM yyyy"));break;
                     default: Show(now.ToString(options.TwentyFour?"HH:mm:ss":"h:mm:ss tt"),now.ToString("dddd, d MMMM"));break;
                 }
+            };
+        }
+        void MeetingPlanner()
+        {
+            // Move the instant on the UTC timeline so stepped hours remain unambiguous at DST changes.
+            var zones=new[]{TimeZoneInfo.Local,WidgetLibrary.Zone(w.Zone),WidgetLibrary.Zone(w.SecondZone)};
+            var times=new TextBlock[3];
+            var dates=new TextBlock[3];
+            int minutes=0;
+            for(int i=0;i<zones.Length;i++){
+                var row=new Grid{Margin=new Thickness(0,3,0,6)};
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                row.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+                var labels=new StackPanel{Margin=new Thickness(0,0,6,0)};
+                var name=Line(i==0?"Local":zones[i].Id.Replace(" Standard Time",""),13,true);
+                name.Foreground=i==0?accent:Brushes.White;name.ToolTip=zones[i].DisplayName;
+                dates[i]=Line("",11,false);dates[i].Foreground=Sub;
+                labels.Children.Add(name);labels.Children.Add(dates[i]);row.Children.Add(labels);
+                times[i]=Line("",18,true);Grid.SetColumn(times[i],1);
+                Typography.SetNumeralAlignment(times[i],FontNumeralAlignment.Tabular);
+                row.Children.Add(times[i]);content.Children.Add(row);
+            }
+            detail.HorizontalAlignment=HorizontalAlignment.Center;detail.Foreground=accent;
+            content.Children.Add(detail);
+            var back=Key("−30 min",()=>minutes=Math.Max(-1440,minutes-30));
+            var ahead=Key("+30 min",()=>minutes=Math.Min(1440,minutes+30));
+            Buttons(back,Key("Now",()=>minutes=0),ahead);
+            cadence=5;
+            update=delegate(DateTime now){
+                var instant=now.ToUniversalTime().AddMinutes(minutes);
+                for(int i=0;i<zones.Length;i++){
+                    var local=TimeZoneInfo.ConvertTimeFromUtc(instant,zones[i]);
+                    var offset=zones[i].GetUtcOffset(instant);
+                    times[i].Text=local.ToString(options.TwentyFour?"HH:mm":"h:mm tt",CultureInfo.InvariantCulture);
+                    dates[i].Text=local.ToString("ddd d MMM",CultureInfo.InvariantCulture)+"  "+(offset<TimeSpan.Zero?"−":"+")+offset.Duration().ToString(@"hh\:mm");
+                    dates[i].ToolTip=zones[i].DisplayName;
+                }
+                detail.Text=minutes==0?"Current time":(minutes<0?"−":"+")+TimeSpan.FromMinutes(Math.Abs(minutes)).TotalHours.ToString("0.#")+" h from now";
+                back.IsEnabled=minutes> -1440;ahead.IsEnabled=minutes<1440;
             };
         }
         void TimeCounter()

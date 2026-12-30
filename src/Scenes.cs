@@ -38,7 +38,7 @@ namespace VantaGlass
         }
         void Resume()
         {
-            o.Resume();o.Cycle=o.ByTheme=false;paused=false;Say("Following the local day and night schedule.");Change();
+            o.Resume();o.FolderMode=o.Cycle=o.ByTheme=false;ResetFolder();paused=false;Say("Following the local day and night schedule.");Change();
         }
         void Wallpapers()
         {
@@ -65,6 +65,7 @@ namespace VantaGlass
             string next=o.Next(DateTime.Now).ToString("HH:mm");
             string label=o.Override!="" && o.Until>DateTime.Now.Ticks?"Manual until "+next:"Auto   /   "+(Active.Id==o.Day?"Day":"Night")+"   /   Next at "+next;
             if(o.Override==""){
+                if(o.FolderMode)label=folderCurrent==null?"Folder   /   Schedule fallback":"Folder   /   "+o.Interval+" min";
                 if(o.Cycle)label="Playlist   /   "+o.Interval+" min";
                 if(o.ByTheme)label="Windows theme";
             }
@@ -152,7 +153,7 @@ namespace VantaGlass
         void Schedule()
         {
             var list=Store.Library(o);
-            if(o.Cycle||o.ByTheme)Setting("Schedule suspended","Use Resume schedule to return to these hours.",Btn("Switch mode",()=>Navigate(12)));
+            if(o.Cycle||o.ByTheme||o.FolderMode)Setting("Schedule suspended","Use Resume schedule to return to these hours.",Btn("Switch mode",()=>Navigate(12)));
             var strip=Row();
             foreach(bool day in new[]{true,false}){
                 var slot=Find(day?o.Day:o.Night);
@@ -181,7 +182,7 @@ namespace VantaGlass
                     int a=Parse(d.Text),b=Parse(n.Text),c=o.Weekends?Parse(wd.Text):o.WeekendDay,e=o.Weekends?Parse(wn.Text):o.WeekendNight;
                     if(a>=b || c>=e){Say("The day must begin earlier than the night.");return;}
                     Array.Clear(timeDraft,0,timeDraft.Length);
-                    o.StartDay=a;o.StartNight=b;o.WeekendDay=c;o.WeekendNight=e;o.Resume();o.Cycle=o.ByTheme=false;
+                    o.StartDay=a;o.StartNight=b;o.WeekendDay=c;o.WeekendNight=e;o.Resume();o.FolderMode=o.Cycle=o.ByTheme=false;ResetFolder();
                     Say("Hours saved. Next switch at "+o.Next(DateTime.Now).ToString("HH:mm")+".");Change();
                 },true)),0,7));
             Section("Manual override");

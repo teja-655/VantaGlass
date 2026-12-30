@@ -14,8 +14,8 @@ namespace VantaGlass
     internal sealed partial class Studio
     {
         const string ink="#FAF9FB", mute="#B2AFBC",red="#FF627C",edge="#2D2C35", panel="#19191F";
-        readonly string[] pages={"Wallpapers","Schedule","Glass clock","Dynamic island","Mouse pointers","Focus board","Settings","Dock & launcher","Widgets","Lock & standby","Action wheel","Display & audio","Playlists","Live stats","App rules","Taskbar & Start"};
-        readonly string[] symbols={"\uE91B","\uE787","\uE823","\uE7F4","\uE962","\uE9D5","\uE713","\uE7F4","\uECA5","\uE72E","\uE91C","\uE7F8","\uE8FD","\uE9D9","\uE9D2","\uE782"};
+        readonly string[] pages={"Wallpapers","Schedule","Glass clock","Dynamic island","Mouse pointers","Focus board","Settings","Dock & launcher","Widgets","Lock & standby","Action wheel","Display & audio","Playlists","Live stats","App rules","Taskbar & Start","Shell styles"};
+        readonly string[] symbols={"\uE91B","\uE787","\uE823","\uE7F4","\uE962","\uE9D5","\uE713","\uE7F4","\uECA5","\uE72E","\uE91C","\uE7F8","\uE8FD","\uE9D9","\uE9D2","\uE782","\uE790"};
         readonly Dictionary<string,BitmapImage> cache=new Dictionary<string,BitmapImage>();
         int page;
         TextBlock countdown;
@@ -75,7 +75,7 @@ namespace VantaGlass
             var symbol=Text(glyph,16,selected?red:mute);symbol.FontFamily=new FontFamily("Segoe MDL2 Assets");
             b.Content=Row(Space(glyph=="\uE782"?Panes(selected?red:mute):symbol,0,0,12),Text(label,14,selected?"#FF96A6":"#D3D0D8",selected));
             b.Background=Paint(selected?"#381D27":"#00141419");b.BorderThickness=new Thickness(0);
-            b.Padding=new Thickness(11,0,0,0);b.Height=30;b.HorizontalContentAlignment=HorizontalAlignment.Left;
+            b.Padding=new Thickness(11,0,0,0);b.Height=28;b.HorizontalContentAlignment=HorizontalAlignment.Left;
             return Space(b,0,0,0,2);
         }
         StackPanel Choice(string[] values,string current,Action<string> update)
@@ -150,12 +150,13 @@ namespace VantaGlass
                     "Select a list of wallpapers and choose when to advance them.",
                     "Show live readings in a small desktop panel.",
                     "Choose how playback reacts to the foreground app.",
-                    "Change Windows directly, even with the desktop off. Preview first or apply and undo later."};
+                    "Change Windows directly, even with the desktop off. Preview first or apply and undo later.",
+                    "Choose a style and try it on Windows for 45 seconds. Open Start or reveal the taskbar to see it."};
                 Say(hints[next]);
             }
             page=next;Body.Children.Clear();Tools.Children.Clear();
             var nav=Get<StackPanel>("Nav");nav.Children.Clear();
-            foreach(int n in new[]{0,11,12,1,14,2,8,3,15,7,4,9,10,13,5,6}){
+            foreach(int n in new[]{0,11,12,1,14,2,8,3,16,15,7,4,9,10,13,5,6}){
                 var item=Nav(pages[n],symbols[n],()=>Navigate(n),n==page);
                 nav.Children.Add(item);
             }
@@ -170,7 +171,7 @@ namespace VantaGlass
             if(page==9)Header("Try standby",()=>Command("standby"));
             if(page==10)Header("Open wheel",()=>Command("wheel"));
             if(page==11)Header("Reset adjustments",ResetAdjustments);
-            if(page!=15) Header(o.Enabled?"Stop desktop":"Start desktop",ToggleDesktop,!o.Enabled);
+            if(page!=15 && page!=16) Header(o.Enabled?"Stop desktop":"Start desktop",ToggleDesktop,!o.Enabled);
             switch(page){
                 case 0: Wallpapers();break;
                 case 1: Schedule();break;
@@ -188,6 +189,7 @@ namespace VantaGlass
                 case 13: StatsPage();break;
                 case 14: RulesPage();break;
                 case 15: WindowsPage();break;
+                case 16: EdgePage();break;
             }
             scroll.ScrollToVerticalOffset(offset);
             UpdateStatus();

@@ -48,7 +48,10 @@ namespace VantaGlass
             ValidateClock();
             ValidateIsland();
             ValidateWidgets();
+            if(Edges==null)Edges=new SurfaceLook();
+            Edges.Validate();if(!Edges.Any)RunEdges=false;
             ValidateStudio();
+            ValidateFolder();
             if(!new[]{0,5,10,15,30,60}.Contains(IdleMinutes)) IdleMinutes=0;
             if(!new[]{15,25,45,60,90}.Contains(FocusMinutes)) FocusMinutes=25;
             if(Tasks==null || Pins==null || Imports==null) throw new InvalidDataException("Unsupported settings.");

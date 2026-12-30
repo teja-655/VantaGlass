@@ -40,7 +40,8 @@ namespace VantaGlass
                 if(journal.Pending.Count!=0 && !previewActive)shellProblem="An earlier preview needs recovery.";
             } catch{shellProblem="Could not read windows-undo.json. Windows changes are paused.";}
             foreach(var x in ShellOption.All){
-                if(!hasLayout && x.Group==ShellOption.Start)continue;
+                if(!hasLayout && (x.Group==ShellOption.Start || x.Key=="TaskbarSize"))continue;
+                if(x.Key=="TaskbarSize" && (barEdge=="Left edge" || barEdge=="Right edge"))continue;
                 try { observed[x.Key]=profile.Read(x); } catch { /* Surface unavailable preferences in the editor. */ }
             }
         }
@@ -216,7 +217,7 @@ namespace VantaGlass
                 if(i==1 && WindowsValue("SearchboxTaskbarMode")>=2)strip.Children.Add(Space(Text("Search",11,fore),0,0,6));
             }
             strip.HorizontalAlignment=left?HorizontalAlignment.Left:HorizontalAlignment.Center;
-            var bar=Box(Pair(strip,Text("20:00",11,fore)),tint,6,7);
+            var bar=Box(Pair(strip,Text("20:00",11,fore)),tint,6,WindowsValue("TaskbarSize")==1?3:7);
             bar.VerticalAlignment=VerticalAlignment.Bottom;
             bar.Opacity=WindowsValue("AutoHide")==1?.40:WindowsValue("EnableTransparency")==1?.88:1;
             scene.Children.Add(Space(bar,0,0,18,11));
@@ -238,6 +239,36 @@ namespace VantaGlass
             art.Children.Add(scene);
             return art;
         }
+        void NativeLayout(string layout)
+        {
+            if(previewActive || shellProblem!="")return;
+            // Leave auto-hide, input preferences and the Windows accent hue alone.
+            bool small=layout=="Compact",wide=layout=="Library",focus=layout=="Focus";
+            staged.Clear();
+            StageWindows("ShowPinnedSection",wide?0:1);
+            StageWindows("ShowAllAppsSection",focus?0:1);
+            StageWindows("StartMenuSize",small||focus?1:wide?2:0);
+            StageWindows("TaskbarSize",small?1:0);
+            StageWindows("TaskbarAl",wide?0:1);
+            StageWindows("SearchboxTaskbarMode",focus?0:small?1:2);
+            StageWindows("ShowTaskViewButton",small||focus?0:1);
+            StageWindows("TaskbarGlomLevel",wide?1:0);
+            StageWindows("SystemUsesLightTheme",0);
+            StageWindows("EnableTransparency",focus?0:1);
+            StageWindows("ColorPrevalence",layout=="Accent"?1:0);
+            Navigate(15,true);
+            Say(layout+" draft. Review each tab, then try Preview 30 s. Windows changes only when you preview or apply.");
+        }
+        void NativeLayouts()
+        {
+            var row=Row();
+            foreach(string layout in new[]{"Compact","Library","Focus","Accent"}){
+                var b=Btn(layout,()=>NativeLayout(layout));
+                b.IsEnabled=!previewActive && shellProblem=="";
+                AutomationProperties.SetName(b,"Layout "+layout);row.Children.Add(Space(b,5));
+            }
+            Setting("Windows layouts","Replace your draft across all three tabs. Preview or apply separately.",row);
+        }
         void WindowsPage()
         {
             if(observed.Count==0 || (!previewActive && staged.Count==0))ObserveWindows();
@@ -255,10 +286,12 @@ namespace VantaGlass
             Body.Children.Add(WindowsSample());
             var tabs=Row();
             foreach(var tab in shellTabs)tabs.Children.Add(Space(Btn(tab,()=>{shellTab=tab;Navigate(15);},false,shellTab==tab),0,0,7));
+            tabs.Children.Add(Btn("Shell styles",()=>Navigate(16)));
             FrameworkElement links=shellTab=="Taskbar"?(FrameworkElement)WindowsLink("Taskbar settings","taskbar"):
                 shellTab=="Start menu"?Row(WindowsLink("Start settings","personalization-start"),Space(WindowsLink("Folders","personalization-start-places"),7)):
                 (FrameworkElement)WindowsLink("Colors","colors");
             Body.Children.Add(Space(Pair(tabs,links),0,12,0,12));
+            NativeLayouts();
             if(shellProblem!="")Setting("Recovery",shellProblem,Btn("Retry restore",()=>RestoreWindows(true)));
             if(shellTab=="Start menu" && !hasLayout)
                 Setting("Layout controls vary by Windows update","Use Start settings above to check which sections your version supports.",WindowsLink("Open Start settings","personalization-start"));

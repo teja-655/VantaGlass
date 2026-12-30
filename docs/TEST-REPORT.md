@@ -1,24 +1,35 @@
-# VantaGlass 2.1.0 · Windows test report
+# VantaGlass 2.2.0 · Windows test report
 
-[Download the portable ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.1.0/VantaGlass-2.1.0-win-x64.zip) · [Release and checksum](https://github.com/teja-655/VantaGlass/releases/tag/v2.1.0) · [User guide](GUIDE.md) · [Windows controls and recovery](WINDOWS.md) · [Control coverage](control-checks.md)
+[Download the portable ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.2.0/VantaGlass-2.2.0-win-x64.zip) · [Release and checksum](https://github.com/teja-655/VantaGlass/releases/tag/v2.2.0) · [User guide](GUIDE.md) · [Windows controls and recovery](WINDOWS.md) · [Control coverage](control-checks.md)
+
+[How to use Shell styles](STYLES.md) · [Comparison with Lite Wallpaper](COMPARISON.md) · [Edit and build the source](GUIDE.md#edit-the-source)
 
 ## Result
 
-Tested on a Windows 11 x64 laptop running 26H2, build 26300.10253. The native settings editor ran with the VantaGlass desktop off. An existing wallpaper and taskbar manager stayed installed. The studio was able to write, read back and restore **all 14 native preferences**. After the trials, Windows Settings showed **Automatic (default)** for Start size and both **Pinned** and **All** on. The original dark Windows mode, transparency, accent preference and taskbar settings were restored.
+VantaGlass 2.2 adds **Shell styles** for live decoration and expands **Taskbar & Start** to 15 Windows preferences. These work with the VantaGlass wallpaper player off. The studio also adds watched folders, conditional widgets, five widget packs and a three-zone meeting planner.
 
-The live checks used the 2.1 development build. Follow-up changes fixed a missing preview glyph, updated the countdown in the header, refreshed the editor after recovery and cleared stale draft warnings. The automated checks below were rerun after these changes. The [release workflow](https://github.com/teja-655/VantaGlass/actions/workflows/release.yml) rebuilds the tagged source on Windows.
+On a Windows 11 x64 laptop, the live trial showed colored outlines on the open Start menu, a separate phone panel and the visible taskbar. Windows was set to hide the taskbar automatically. The trial disappeared on expiry, and ending a trial manually also worked. The native taskbar size trial went from **Default → Small → Default**. Start remained **Automatic** with **Pinned** and **All apps** shown. Lite Wallpaper runtime 4.0.6 remained active. No permanent style was selected on the laptop.
 
-**What the result establishes.** A preference passed readback when Windows returned the requested value through the profile or shell API. Some were also checked independently in Windows Settings. The test did not capture the bare Explorer taskbar or the open Start flyout. A successful readback does not establish immediate pixel changes on every build. Another shell styling tool may obscure the result. Windows can defer a change until the next sign-in.
+**Important limit.** Windows still draws its own menus, buttons and blur. It can hide the center of the frames. On the test laptop, Auto could not reliably identify the app row. The editor used the manual spacing fallback. The visual trial confirmed placement on this screen. It cannot establish pixel-perfect alignment across different desktop configurations.
 
-## What changed and why
+## What was checked live in 2.2
 
-Version 2.0 styled a separate dock and launcher and offered temporary taskbar surface effects. Users looking for the Windows Start layout and taskbar behavior could easily change the wrong surface. Version 2.1 separates **Dock & launcher** from **Taskbar & Start**. It adds an explicit draft, a 30-second Windows trial and a recovery file for the current account. It also makes the timer widget's accessibility name follow its displayed action.
+| Area | Observation | What to try on your PC |
+| --- | --- | --- |
+| Taskbar size | Selected Small in Windows Settings and restored Default. In VantaGlass, staged one change and used Preview 30 s. The Windows taskbar size value changed from 0 to 1. Restore now returned it to 0. The editor reported one restored setting. | Use a supported horizontal taskbar. Check the size in Windows Settings after reopening that page. |
+| Start | Confirmed Automatic, Pinned Show and All apps Show in the native editor after the taskbar trial. The system profile agreed. | Use the Start menu tab to stage edits. Use Preview before Apply. |
+| Midnight | The crimson Halo followed the main Start panel. The final preview also framed the adjacent phone panel with Companion panel set to Auto. Islands followed the revealed bar. | Choose Midnight, open the Start menu tab, select Companion panel → Auto, then Try 45 s and open Start. |
+| Fjord | A blue shelf and corner brackets were visible during development. | Choose Fjord for a thin edge independent of the taskbar button count. |
+| Petal | Manual Tiles and Orbit appeared on the actual surfaces. Windows covered most of the tiles. A second pass showed the new short highlights above the icons. | For a comparable 21-button row, try 60% span, −9% offset and 21 tiles. Adjust to your own row. |
+| Hide and restore | After dismissing Start and letting the bar hide, the editor returned to waiting. Both End trial and timed expiry restored the previous off state. | Exit and restore removes running frames. Stop styles keeps them off at next launch. |
 
-![Windows editor using demonstration data](windows.png)
+The application screenshot below is generated from sample data. No live captures of the laptop, account details or pinned apps are included.
 
-## Live checks on the laptop
+![Shell styles with a sample layout](styles.png)
 
-Every preference in this table was sent to Windows through VantaGlass. The studio verified both the changed value and the restoration. The original value was sometimes an absent override. The rollback removed those temporary overrides.
+## Native preferences carried forward from 2.1
+
+The [previous live report](https://github.com/teja-655/VantaGlass/blob/v2.1.0/docs/TEST-REPORT.md) records the following 14 preference trials on Windows 11 26H2, build 26300.10253. Those rows are historical evidence. The 2.2 automation rechecked all 34 choices in the draft editor and simulated profile. This release did not repeat every write to the live profile. A readback means Windows returned the saved preference. It does not guarantee an immediate visual update.
 
 | Control | Trial choice | Evidence and restoration |
 | --- | --- | --- |
@@ -37,25 +48,20 @@ Every preference in this table was sent to Windows through VantaGlass. The studi
 | Transparency | Off | Windows Settings showed Off. Undo restored On. |
 | Use accent color | On | Windows Settings showed the accent enabled for Start and taskbar. Undo restored Off. The selected accent hue stayed unchanged. |
 
-### Recovery and navigation
-
-- Staged eight taskbar choices, switched to Windows Settings and let the preview expire. The studio reported eight restored settings. Rechecked the previous search style, badges, flashing and auto-hide.
-- Tried Large with Pinned hidden, checked both in Settings and selected **Restore now**. Both values reverted. Resetting a draft affects one choice.
-- Selected Hide for both Pinned and All apps. Preview refused the draft and asked to keep an app section visible.
-- Selected **Apply** during a preview of All apps, transparency and accent. Reopened the native Colors page, then selected **Undo**. All three values reverted. Applied changes persist independently of the wallpaper player.
-- Opened **Taskbar settings**, **Start settings**, **Folders** and **Colors** from the app. Verified their Windows destinations. Left file history, individual pins, folder shortcuts, account settings and security preferences alone.
+The earlier live run also checked timed restoration of eight changes, Apply followed by Undo, the empty menu guard and links to Windows personalization settings. The new Compact, Library, Focus and Accent presets were verified as drafts. They were not committed on the laptop.
 
 ## Reproducible checks
 
 | Check | Result | Scope |
 | --- | --- | --- |
-| General self-test | 592 passed | Includes all 16 page layouts, built-in scenes and looks, clock and schedule behavior, widget rendering, engine and cursor checks and 191 Windows preference checks. |
-| Windows preference suite | 191 passed, included above | Real temporary journal files, simulated profile. Covered every value, missing overrides, conflicting edits, partial failure, retries, interruption recovery and malformed files. |
-| Studio controls | 511 assertions passed | 16 editors, 412 routed button clicks, 54 slider endpoints and 15 text edits. Includes all 32 native editor choices in draft mode. See the [editor-by-editor table](control-checks.md). |
-| Video playback | Both passed | The local Windows decoder opened both bundled 1920 × 1080 videos and playback time advanced with audio muted. |
-| Media processing | Passed | Color, sharpening, rotation, fit, reset, GIF motion and pause, thumbnail extraction and an 18-second 1280 × 720 conversion. The original video checksum stayed unchanged. |
+| Self-test | 743 checks passed | Includes 17 studio layouts, scenes, looks, clock and schedule, widget rendering, playback rules, cursor behavior, the native preference journal and both suites below. |
+| Shell styles | 82 checks included above | Frame pixel and transparency checks, all six pairs, horizontal and vertical bars, simulated button positions, hidden taskbars, full-monitor Start hosts and neighboring panels. |
+| Watched folders | 43 checks included above | Temporary fixtures for filtering, nested folders, poster pairing, limits, cancellation, fallback, power rules and lock picture selection across schedule boundaries. |
+| Studio controls | 610 assertions passed | 485 routed button clicks, 72 slider endpoints and 15 text edits in 17 editors. See the [per-editor coverage](control-checks.md). |
+| Playback | Both bundled videos passed | Windows decoded each 1920 × 1080 clip with audio muted. Both playback positions advanced. |
+| Media processing | Passed | Color, sharpening, rotation, fit, reset, GIF motion and pause, thumbnail extraction and an 18-second conversion to 1280 × 720. The source video checksum stayed unchanged. |
 
-From an extracted Windows ZIP, open PowerShell in the folder containing VantaGlass.exe. Each command returns zero on success. The media checks need working Windows codecs.
+From the extracted ZIP, open PowerShell in the folder containing VantaGlass.exe and run one check at a time. A successful check returns exit code zero.
 
 ~~~powershell
 .\VantaGlass.exe --self-test | Out-Host
@@ -64,24 +70,21 @@ From an extracted Windows ZIP, open PowerShell in the folder containing VantaGla
 .\VantaGlass.exe --test-effects | Out-Host
 ~~~
 
-The first two commands run during the release build. The video and media checks run separately on a desktop PC. To reproduce the live checks, use **Taskbar & Start**, change one choice, preview it and compare the result in Windows Settings. Close and reopen the Settings page to refresh its values. Let the trial expire before trying the next choice.
+The [release workflow](https://github.com/teja-655/VantaGlass/actions/workflows/release.yml) runs the first two checks on Windows before creating a ZIP. The last two require a working Windows media stack and were run separately on the laptop.
 
-## Issues fixed during validation
+## Issues found and fixes
 
-| Issue | Resolution |
-| --- | --- |
-| A partial recovery entry could be interpreted as a default value. | Validate both lists, every field, value type, range and known setting ID before rollback. Reject corrupt data without changing Windows. |
-| Undo could target a later option even if a second program changed it before the app attempted the write. | Recheck each option and save recovery data incrementally, immediately before attempting that option. |
-| An interrupted preview could leave an outdated recovery notice. | Reload the page after restoring a pending preview on startup. |
-| Resetting a choice could leave an earlier validation error visible. | Replace that message with the current draft status. |
-| The preview used an unavailable font symbol on this laptop. | Draw the four panes using WPF shapes. |
+- **Start appeared to occupy a whole monitor.** Some builds use a transparent host. VantaGlass measures the smaller main column and accounts for search and footer rows. If the menu cannot be located, the frame is skipped.
+- **The phone card exposed only its inner section.** The companion option matches the main header and includes nearby footer controls. Rechecked both edges in Midnight.
+- **Taskbar button coordinates were incomplete.** Manual span, offset and tile count stay available. Tiles have highlights outside the region Windows can cover. Counts can change as applications open and close.
+- **One folder wallpaper could remain active across a schedule boundary.** Lock picture selection now checks the scheduled slot independently. The studio preview uses the same source. Tests cover both boundaries, a fixed choice and an override without changing the laptop’s lock picture.
 
-## Limits and open checks
+## Limits and safety
 
-- Some Windows layout controls depend on the build and feature rollout. The native editor uses per-user preferences and the shell app bar API. Position, size of the taskbar, Recent content and individual Start pins remain in Windows. The custom dock's six shapes belong to VantaGlass.
-- The timed preview, immediate restore and Apply during preview followed by Undo were exercised live. Repeated commits, crash recovery, storage failures and concurrent changes were simulated. A forced crash, sign-out, reboot or power interruption was not performed.
-- The checks do not cover every physical monitor, touch interaction, codec, media provider or brightness controller. They do not establish a battery-life figure or guarantee that a driver-specific wallpaper artifact cannot recur.
-- Pointer replacement, shell surface effects, lock-picture sync, startup registration, external downloads and live hotkeys were not applied as part of this native Windows trial. The existing desktop setup was preserved. The [control coverage](control-checks.md) distinguishes local tests from physical actions.
-- The portable app is unsigned. Compare the published ZIP with its matching checksum and follow the [download instructions](GUIDE.md#download-and-check-the-app). The package contains sample screenshots. No private laptop screenshots, Windows undo files, personal layouts or custom media are distributed.
+- The Windows preference editor uses current-account settings and the shell app bar API. Availability varies with Windows updates. Windows can defer changes until sign-in. Use **Taskbar & Start → Undo** for saved layout changes. See [recovery instructions](WINDOWS.md).
+- File Explorer corners and shell flyout frames are experimental. Their drawings were tested in isolation. The live trial focused on the main taskbar, Start and companion. Multiple physical monitors, every DPI setting and every possible panel layout were not tested.
+- Control tests use a hidden editor and sample settings. They do not prove every control is reachable by touch or operates every hardware device. There was no forced crash, reboot, lock screen change, account change, pointer installation, startup change or battery runtime benchmark in this pass.
+- A still picture can sync to the secure Windows lock screen when the user enables it. Video standby is decorative. Use **Win+L** to lock the computer. See the [remaining feature differences](COMPARISON.md).
+- The portable build is unsigned. Verify the matching SHA-256 file and follow the [download guide](GUIDE.md#download-and-check-the-app). Source code and demonstration assets are public. Personal wallpaper folders, Windows restore data and user settings are excluded.
 
-For a problem report, include the Windows build, VantaGlass version, the exact editor and choice, whether you used Preview or Apply, the expected result and what you saw after reopening Settings. Remove personal details before posting to the [project issue tracker](https://github.com/teja-655/VantaGlass/issues).
+For [issue reports](https://github.com/teja-655/VantaGlass/issues), include the Windows build, display scale, VantaGlass version, editor, selected choice, expected behavior and actual result. Remove account names, paths and private content.

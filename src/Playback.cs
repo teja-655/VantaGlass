@@ -57,11 +57,13 @@ namespace VantaGlass
         string CurrentId(DateTime now)
         {
             if(o.Override!="" && o.Until>now.Ticks)return o.Override;
+            if(o.FolderMode && folderCurrent!=null)return folderCurrent.Id;
             if(o.Cycle && playingItem!="" && o.Queue.Contains(playingItem))return playingItem;
             return o.ByTheme?(light?o.Day:o.Night):o.Slot(now);
         }
         void Advance(int direction)
         {
+            if(o.FolderMode){NextFolder(direction);return;}
             var ids=o.Cycle?o.Queue.Where(id=>Store.Library(o).Any(x=>x.Id==id && x.Available)).ToList():Store.Library(o).Where(x=>x.Available).Select(x=>x.Id).ToList();
             if(ids.Count==0){o.Cycle=false;playingItem="";Change();return;}
             int pos=ids.IndexOf(Active.Id);
@@ -73,6 +75,7 @@ namespace VantaGlass
         }
         void SessionTick(DateTime now)
         {
+            FolderTick(now);
             if(o.ByTheme && sample%10==0)light=Foreground.Light();
             if(o.Enabled && o.Cycle && (o.Override=="" || o.Until<=now.Ticks) && now>=cycleAt)Advance(0);
             if(o.Enabled&&o.Wallpaper){

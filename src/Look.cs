@@ -52,7 +52,7 @@ namespace VantaGlass
             o.Day=Day;o.Night=Night;o.StartDay=StartDay;o.StartNight=StartNight;o.Weekends=Weekends;
             o.WeekendDay=WeekendDay;o.WeekendNight=WeekendNight;o.Color=Accent;
             o.ShowClock=Clock;o.ShowIsland=Island;o.Glass=Glass;o.ShowDock=Dock;o.ShowMeter=Meter;
-            o.TwentyFour=TwentyFour;o.AlwaysStill=Still;o.Scale=Scale;o.Resume();o.Cycle=o.ByTheme=false;
+            o.TwentyFour=TwentyFour;o.AlwaysStill=Still;o.Scale=Scale;o.Resume();o.FolderMode=o.Cycle=o.ByTheme=false;
             if(Version==2){
                 o.ClockFace=DayFace;o.NightFace=NightFace;o.ClockTint=DayTint;o.NightTint=NightTint;o.ClockFont=Font;
                 o.ClockAnchor=Anchor;o.X=o.Y=-1;o.ClockDate=DateFormat;o.ClockSeconds=Seconds;o.ClockOpacity=Ink;
@@ -90,7 +90,7 @@ namespace VantaGlass
                 (o.SyncLock?"\nLock screen sync is enabled and will follow this schedule.":"")+
                 "\n\nThis will end the current manual scene override.";
             if(MessageBox.Show(win,note,"Apply this look",MessageBoxButton.OKCancel)!=MessageBoxResult.OK)return;
-            look.Apply(o);Array.Clear(timeDraft,0,timeDraft.Length);o.Selected=Active.Id;
+            look.Apply(o);ResetFolder();Array.Clear(timeDraft,0,timeDraft.Length);o.Selected=Active.Id;
             Say("Look applied. Your tasks, app pins, system preferences and power policy were kept.");Change();
         }
     }

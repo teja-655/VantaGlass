@@ -14,7 +14,7 @@ namespace VantaGlass
         {
             var scenes = Store.Library(o);
             var chosen = scenes.FirstOrDefault(x => x.Id == o.LockChoice);
-            var scene = o.LockSource == "Fixed" ? chosen ?? scenes[0] : Active;
+            var scene = LockScene;
             var sample = new StandbyArt(scene, o, Poster(scene)) { Width = 460, Height = 259 };
             sample.Update(DateTime.Now, test?"86%   ·   Plugged in":"Battery preview");
             sample.Clip = new RectangleGeometry(new Rect(0, 0, 460, 259), 12, 12);
@@ -30,7 +30,7 @@ namespace VantaGlass
             info.Width = 304;
             Body.Children.Add(Space(Box(Pair(sample, Space(info, 26, 0, 7))), 0, 0, 0, 12));
 
-            Setting("Scene source", "Choose one picture or video, or follow the active wallpaper.",
+            Setting("Scene source", o.FolderMode ? "Follow uses the schedule during folder playback." : "Choose one picture or video, or follow the active wallpaper.",
                 Choice(new[] { "Follow", "Fixed" }, o.LockSource, value => {
                     o.LockSource = value;
                     if (value == "Fixed" && chosen == null) o.LockChoice = scenes[0].Id;

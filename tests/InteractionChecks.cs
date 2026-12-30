@@ -133,6 +133,7 @@ namespace VantaGlass
             TestStatsAndRules();
             TestSavedControls();
             TestShellEditor();
+            TestFrames();
             TestAssert(!o.Enabled && !win.IsVisible && tray == null && clock == null && dock == null && meter == null &&
                 standby == null && registered.Count == 0 && desktopWidgets.Count == 0 && !style.PointersActive &&
                 preview == null && !pulse.IsEnabled, "isolation");
@@ -370,6 +371,15 @@ namespace VantaGlass
         void TestWidgetControls()
         {
             TestPage(8);
+            TestClick("Packs");
+            TestClick("Add Remote work pack");
+            TestAssert(o.Widgets.Select(w => w.Kind).SequenceEqual(new[] { "meeting", "week", "note" }) &&
+                widgetGroup == "Mine", "starter pack created");
+            TestClick("Packs");
+            TestAssert(!TestFind<Button>("Add Remote work pack").IsEnabled, "pack duplicates blocked");
+            TestClick("My widgets  3");
+            TestClick("Undo pack");
+            TestAssert(o.Widgets.Count == 0, "remove only newly created pack");
             foreach (string category in WidgetLibrary.Groups)
             {
                 TestClick(category);
@@ -391,6 +401,18 @@ namespace VantaGlass
             Func<WidgetSetting, WidgetView> local = settings => new WidgetView(settings, o, Tint, WidgetButtons,
                 delegate { saves++; }, commands.Add, delegate { }, false);
             var tally = local(item);
+            var plannerSetting = WidgetLibrary.Find("meeting").Create();
+            plannerSetting.Zone = "UTC";
+            var meeting = local(plannerSetting);
+            var instant = new DateTime(2026, 12, 31, 23, 45, 0, DateTimeKind.Utc);
+            TestClick("+30 min", meeting);
+            meeting.Tick(instant, true);
+            TestAssert(TestControls<TextBlock>(meeting).Any(x => x.Text.StartsWith("Fri 1 Jan  +00:00")), "meeting next day");
+            TestClick("−30 min", meeting);
+            meeting.Tick(instant, true);
+            TestAssert(TestControls<TextBlock>(meeting).Any(x => x.Text.StartsWith("Thu 31 Dec  +00:00")), "meeting backward");
+            TestClick("−30 min", meeting); TestClick("Now", meeting);
+            TestAssert(TestControls<TextBlock>(meeting).Any(x => x.Text == "Current time"), "meeting reset");
             TestClick("−1", tally); TestAssert(item.Count == 0, "tally lower bound");
             TestClick("+1", tally); TestClick("+10", tally);
             TestAssert(item.Count == 11 && saves == 3, "tally increments");
@@ -529,6 +551,19 @@ namespace VantaGlass
             TestClick("Windows theme");
             TestAssert(!o.Cycle && o.ByTheme && Active.Id == (light ? o.Day : o.Night), "theme mode");
             TestClick("Schedule"); TestAssert(!o.Cycle && !o.ByTheme, "return to schedule");
+            TestClick("Folder");
+            TestAssert(o.FolderMode && TestFind<Button>("Choose folder").IsEnabled, "folder picker entry");
+            o.WallpaperFolder = Store.Root;
+            Navigate(12, true);
+            TestToggle("Include subfolders", () => o.IncludeSubfolders);
+            foreach (string filter in new[] { "Videos", "Images", "All media" }) {
+                TestClick(filter); TestAssert(o.FolderFilter == filter && o.IncludeSubfolders, "subfolder filter " + filter);
+            }
+            TestClick("Rescan");
+            TestAssert(!scanning && !TestFind<Button>("Next scene").IsEnabled && !TestFind<Button>("Previous").IsEnabled,
+                "empty rotation and no live scan");
+            TestClick("Forget");
+            TestAssert(!o.FolderMode && o.WallpaperFolder == "" && !o.IncludeSubfolders, "forget clears the path and consent");
         }
 
         void TestStatsAndRules()
@@ -560,6 +595,67 @@ namespace VantaGlass
             TestToggle("Pause during focus sessions", () => o.PauseForFocus);
             TestEnter("Executable names separated by commas", "  sample.exe, editor.exe  "); TestClick("Save rules");
             TestAssert(o.PausedApps == "sample.exe, editor.exe", "trim app rules");
+        }
+
+        void TestFrames()
+        {
+            TestPage(16);
+            foreach (string value in SurfaceLook.Sets) {
+                TestClick("Pair " + value);
+                var expected = SurfaceLook.Preset(value);
+                TestAssert(draft.Bar == expected.Bar && draft.Menu == expected.Menu && draft.Accent == expected.Accent, "pair " + value);
+            }
+            foreach (string value in SurfaceLook.Bars) {
+                TestClick("Bar " + value);
+                TestAssert(draft.Bar == value, "bar " + value);
+            }
+            TestClick("Bar Tiles"); TestClick("Fit Manual");
+            TestAssert(!draft.FitButtons, "manual spacing");
+            TestRange("Edge gap", 0, 9, () => draft.Gap);
+            TestRange("Center span", 30, 80, () => draft.Width);
+            TestRange("Center offset", -35, 35, () => draft.Offset);
+            TestRange("Tile count", 3, 32, () => draft.Tiles);
+            TestClick("Fit Auto"); TestAssert(draft.FitButtons, "automatic spacing");
+            TestClick("Start menu");
+            foreach (string value in SurfaceLook.Menus) {
+                TestClick("Menu " + value);
+                TestAssert(draft.Menu == value, "menu " + value);
+            }
+            TestClick("Companion Auto"); TestAssert(draft.Companion, "automatic Start companion frame");
+            TestClick("Companion Off"); TestAssert(!draft.Companion, "companion frame off");
+            TestRange("Menu clearance", 0, 32, () => draft.Inset);
+            TestClick("Color & glow");
+            foreach (var color in new[] { "Scene", "#F53E5C", "#FF593F", "#F29AD6", "#B99DFF", "#48DAFF", "#5CE2BB", "#D5E5FF" }) {
+                TestClick("Color " + color);
+                TestAssert(draft.Accent == color, "frame color " + color);
+            }
+            TestRange("Rim glow", 0, 100, () => draft.Glow);
+            TestRange("Tint strength", 0, 20, () => draft.Wash);
+            TestRange("Stroke", 1, 4, () => draft.Line);
+            TestRange("Corner radius", 0, 32, () => draft.Radius);
+            TestClick("Other windows");
+            TestClick("Explorer On"); TestClick("Panels On"); TestClick("Saver Off");
+            TestAssert(draft.Explorer && draft.Panels && !draft.Quiet, "optional frames and normal cadence");
+            TestClick("Reset draft", Tools);
+            TestAssert(!draft.Explorer && !draft.Panels && draft.Quiet && draft.Offset == o.Edges.Offset &&
+                draft.Tiles == o.Edges.Tiles && draft.Accent == o.Edges.Accent && !o.RunEdges && !surfaces.Running, "discard styles");
+            TestClick("Taskbar"); TestClick("Bar Off"); TestClick("Start menu"); TestClick("Menu Off");
+            TestAssert(!TestFind<Button>("Apply styles", Tools).IsEnabled && !TestFind<Button>("Try 45 s", Tools).IsEnabled, "empty style");
+            TestClick("Reset draft", Tools);
+            TestClick("Start layout");
+            TestAssert(page == 15 && shellTab == "Start menu", "open the native Start layout");
+            TestPage(16); TestClick("Windows layout");
+            TestAssert(page == 15, "open native layouts");
+            TestClick("Layout Compact");
+            TestAssert(WindowsValue("TaskbarSize") == 1 && WindowsValue("StartMenuSize") == 1 && WindowsValue("SearchboxTaskbarMode") == 1, "compact draft");
+            TestClick("Layout Library");
+            TestAssert(WindowsValue("TaskbarSize") == 0 && WindowsValue("TaskbarAl") == 0 && WindowsValue("ShowPinnedSection") == 0 && WindowsValue("StartMenuSize") == 2, "library draft");
+            TestClick("Layout Focus");
+            TestAssert(WindowsValue("ShowPinnedSection") == 1 && WindowsValue("ShowAllAppsSection") == 0 && WindowsValue("EnableTransparency") == 0, "focus draft");
+            TestClick("Layout Accent");
+            TestAssert(WindowsValue("ShowAllAppsSection") == 1 && WindowsValue("ColorPrevalence") == 1 && WindowsValue("StartMenuSize") == 0, "accent draft");
+            TestAssert(!staged.ContainsKey("AutoHide") && changes == null && WindowsPlan().Count > 0, "native layouts keep auto-hide");
+            TestClick("Discard", Tools);
         }
 
         void TestShellEditor()

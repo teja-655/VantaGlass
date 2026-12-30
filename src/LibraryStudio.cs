@@ -93,20 +93,25 @@ namespace VantaGlass
         {
             var all=Store.Library(o);
             var banner=Banner(Active,136);banner.Children.Add(Shade());
-            string title=o.Cycle?"Rotating playlist":o.ByTheme?"Windows light and dark":"Day and night";
+            string title=o.FolderMode?"Watched folder":o.Cycle?"Rotating playlist":o.ByTheme?"Windows light and dark":"Day and night";
             banner.Children.Add(Space(Stack(Text("CURRENT MODE",11,"#FFA1B3",true),Space(Text(title,24,ink,true),0,4),
-                Space(Text(o.Queue.Count+" scenes selected   ·   "+o.Interval+" min each",13),0,6)),22));
+                Space(Text((o.FolderMode?folderItems.Files.Count:o.Queue.Count)+" scenes selected   ·   "+o.Interval+" min each",13),0,6)),22));
             Body.Children.Add(Space(banner,0,0,0,11));
-            var mode=o.Cycle?"Playlist":o.ByTheme?"Windows theme":"Schedule";
+            var mode=o.FolderMode?"Folder":o.Cycle?"Playlist":o.ByTheme?"Windows theme":"Schedule";
             Setting("Switch scenes","Choose the source of your wallpaper changes.",
-                Choice(new[]{"Schedule","Windows theme","Playlist"},mode,x=>{
+                Choice(new[]{"Schedule","Windows theme","Playlist","Folder"},mode,x=>{
+                    o.FolderMode=x=="Folder";
+                    if(!o.FolderMode)ResetFolder();
+                    else {folderDue=DateTime.UtcNow.AddMinutes(o.Interval);nextScan=DateTime.MinValue;}
                     if(x=="Playlist" && o.Queue.Count==0)o.Queue=all.Where(s=>s.Available).Select(v=>v.Id).ToList();
                     o.Resume();o.Cycle=x=="Playlist"&&o.Queue.Count>0;o.ByTheme=x=="Windows theme";
                     playingItem="";cycleAt=DateTime.Now.AddMinutes(o.Interval);
                 }));
+            if(o.FolderMode)FolderPanel();
             Setting("Time on each scene","Minutes before advancing to the next wallpaper.",
-                Choice(new[]{"1","5","10","15","30","60","120"},o.Interval.ToString(),v=>{o.Interval=int.Parse(v);cycleAt=DateTime.Now.AddMinutes(o.Interval);}));
+                Choice(new[]{"1","5","10","15","30","60","120"},o.Interval.ToString(),v=>{o.Interval=int.Parse(v);folderDue=DateTime.UtcNow.AddMinutes(o.Interval);cycleAt=DateTime.Now.AddMinutes(o.Interval);}));
             Toggle("Shuffle","Randomly select the next available scene without consecutive repeats.",o.Shuffle,x=>o.Shuffle=x);
+            if(o.FolderMode)return;
             var advance=Btn("Next scene",()=>Advance(1));advance.IsEnabled=o.Cycle;
             Body.Children.Add(Space(Pair(Text("Playlist order",20,ink,true),Row(Btn("Select all",delegate{o.Queue=all.Select(x=>x.Id).ToList();Change();}),
                 Space(Btn("Clear",delegate{o.Queue.Clear();o.Cycle=false;playingItem="";Change();}),7),Space(advance,7))),0,5,0,11));

@@ -1,12 +1,14 @@
-# VantaGlass 2.1.0 · A practical desktop guide
+# VantaGlass 2.2.0 · A practical desktop guide
 
 VantaGlass puts a clock, moving scenes and optional desktop tools in one Windows app. You can start with the clock, keep a wallpaper you already use, or build a complete day and night setup. This guide follows a laptop through all three choices.
 
-**[Download v2.1.0](https://github.com/teja-655/VantaGlass/releases/tag/v2.1.0)** · [Check the ZIP](#download-and-check-the-app) · [Build a day and night desktop](#build-a-day-and-night-desktop) · [Save power](#keep-motion-on-a-laptop) · [Restore Windows](#restore-windows-or-remove-vantaglass) · [Edit the source](#edit-the-source)
+**[Download v2.2.0](https://github.com/teja-655/VantaGlass/releases/tag/v2.2.0)** · [Check the ZIP](#download-and-check-the-app) · [Build a day and night desktop](#build-a-day-and-night-desktop) · [Save power](#keep-motion-on-a-laptop) · [Restore Windows](#restore-windows-or-remove-vantaglass) · [Edit the source](#edit-the-source)
 
 ![Glass clock editor with a live example of the clock over the selected scene](clock.png)
 
 The screenshots use demonstration data. A preview shows a design. For the checks actually run on this release and the remaining limitations, read the [test report](TEST-REPORT.md) and [control checks](control-checks.md). See [Windows integration](WINDOWS.md) for the Windows-specific controls and compatibility notes.
+
+For the visual frames around Windows controls, read [Shell styles](STYLES.md). The [feature comparison](COMPARISON.md) distinguishes native preferences, decorative frames and the separate VantaGlass launcher.
 
 ## Why these tools live together
 
@@ -20,7 +22,7 @@ Some parts still depend on Windows. Explorer hosts the desktop. Windows supplies
 
 Use a Windows 11 x64 PC with .NET Framework 4.8. The portable ZIP contains the program and its media. You do not need Git, Visual Studio, a compiler or another wallpaper app to use it.
 
-1. Open the [v2.1.0 release](https://github.com/teja-655/VantaGlass/releases/tag/v2.1.0) and expand **Assets**. Download the [Windows ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.1.0/VantaGlass-2.1.0-win-x64.zip) and the [matching checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.1.0/VantaGlass-2.1.0-win-x64.zip.sha256). The automatic **Source code** downloads are for building the app yourself.
+1. Open the [v2.2.0 release](https://github.com/teja-655/VantaGlass/releases/tag/v2.2.0) and expand **Assets**. Download the [Windows ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.2.0/VantaGlass-2.2.0-win-x64.zip) and the [matching checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.2.0/VantaGlass-2.2.0-win-x64.zip.sha256). The automatic **Source code** downloads are for building the app yourself.
 2. Save both files in the same folder. In File Explorer, open that folder, right-click empty space and choose **Open in Terminal**. In PowerShell, run the block below.
 3. Continue only if it prints **Checksum matches**. If the names differ, check whether your browser added a duplicate suffix or you downloaded files from different versions. A checksum compares the ZIP with that release’s published digest. The app is unsigned, so this check cannot establish the publisher’s identity.
 4. Right-click the ZIP, choose **Extract All**, and select a permanent folder you control. Keep `VantaGlass.exe`, `media` and `looks` together. Open the extracted executable. If Windows blocks an app you do not trust, leave the protection in place.
@@ -28,7 +30,7 @@ Use a Windows 11 x64 PC with .NET Framework 4.8. The portable ZIP contains the p
 
 ~~~powershell
 & {
-    $zip = 'VantaGlass-2.1.0-win-x64.zip'
+    $zip = 'VantaGlass-2.2.0-win-x64.zip'
     $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
     $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash
     if ($expected -notmatch '^[0-9a-fA-F]{64}$' -or $actual -ne $expected) {
@@ -48,6 +50,7 @@ Both versions use the same local settings folder. Starting a second copy can bri
 
 | What you want | What to choose | What you should see |
 | --- | --- | --- |
+| Decorative frames only | Open **Shell styles**, select a pair and choose **Try 45 s**. | Frames follow supported Windows surfaces without starting wallpaper playback. |
 | Windows taskbar and Start only | Open **Taskbar & Start** with the desktop off. Try a reversible change. | Windows handles the result. The VantaGlass wallpaper player stays off. |
 | Just the clock | Leave the desktop stopped. In **Glass clock**, enable **Clock only**. | Your existing background with a VantaGlass clock. |
 | Tools over a different wallpaper player | In **Settings**, turn **Wallpaper player** off. Choose **Start desktop**. | Widgets, dock or island according to your settings. The status says **Player off**. |
@@ -93,11 +96,19 @@ Click the desktop clock to show its calendar. Select **Pinned** to open the cale
 
 ### 4. Decide what changes the scene
 
-[**Playlists**](playlist.png) offers three switching modes. Choose **Schedule** for the setup above. **Windows theme** pairs your day and night scenes with the Windows app theme. **Playlist** rotates through a queue.
+[**Playlists**](playlist.png) offers four switching modes. Choose **Schedule** for the setup above. **Windows theme** pairs your day and night scenes with the Windows app theme. **Playlist** rotates through a queue. **Folder** rotates through the media in one local directory.
 
 To try a rotation, add a few scenes with **+ Playlist** in Wallpapers. In Playlists, use **Up** and **Down**, set the interval and choose **Next scene** to test. **Shuffle** avoids consecutive repeats when several scenes are available. An empty queue can be populated from available scenes when you enter playlist mode.
 
-A temporary scene takes precedence until its next boundary. **Resume schedule** returns to timed switching and ends theme or playlist mode. You can use the same image in both slots and still have a different clock face at night.
+### 5. Rotate a local folder
+
+1. Go to **Playlists → Folder → Choose folder**. Pick a folder on a local drive containing pictures or videos. Turn on **Include subfolders** if you also want nested folders. This starts off and resets when you switch to another folder. One scan visits up to 256 folders including the root, 10,000 entries and 2,000 supported media files. It skips links, offline items and hidden or system entries.
+2. Choose **All media**, **Images** or **Videos**. With All media, a matching image such as `Night.jpg` supplies the still poster for `Night.mp4` in the same folder and stays out of the rotation as a separate picture. Videos without matching posters use Sakura Crossing for still playback.
+3. Choose **Time on each scene** and optionally enable **Shuffle**. Use **Previous** and **Next scene** to check the sequence. **Start desktop** with the wallpaper player enabled to see playback.
+4. Add a picture to the folder. VantaGlass normally checks for changes every 30 seconds while active. Choose **Rescan** to check now. When no matching media is available, the day and night schedule takes over. Lock and standby use the scheduled or fixed scene during folder playback.
+5. Choose **Forget** to clear the folder reference and return to the schedule. Your files stay where they are. Folder scenes remain separate from your gallery and shared looks.
+
+A temporary scene takes precedence until its next boundary. **Resume schedule** returns to timed switching and ends theme, folder or playlist mode. You can use the same image in both slots and still have a different clock face at night.
 
 ## Keep motion on a laptop
 
@@ -132,7 +143,9 @@ Use **Wallpapers → From URL** only with a direct HTTPS media link you trust an
 
 ### Widgets and focus
 
-In [**Widgets**](widgets.png), pick a group, choose **+ Add** and give the widget a short title. Preview the color, size and background opacity. Save it and choose **Start desktop** if the desktop is off. Minimize the studio and drag the widget title. Use the edit button or **My widgets** to lock it, enter X and Y positions or return to automatic placement.
+Start with **Widgets → Packs**. Choose **Essentials**, **Study desk**, **Remote work**, **System monitor** or **Quick access**. Each pack shows its contents and how many cards it would add. Existing cards count even when hidden. Choose **My widgets → Undo pack** before editing the new cards if you want to remove the latest batch.
+
+To choose from the 55 individual types in [**Widgets**](widgets.png), pick a group, choose **+ Add** and give the widget a short title. Preview the color, size and background opacity. Save it and choose **Start desktop** if the desktop is off. Minimize the studio and drag the widget title. Use the edit button or **My widgets** to lock it, enter X and Y positions or return to automatic placement.
 
 ![Widget catalog with digital and analog clocks, calendar and countdown previews](widgets.png)
 
@@ -141,6 +154,10 @@ Try a practical set of three.
 - **Time → World clock** can show another work location. Duplicate it, choose a second Windows time zone and change its title.
 - **Personal → Checklist** accepts up to eight lines. It has its own checkmarks. **Personal → Task board** reads the tasks you keep in the focus editor.
 - **Goals → Focus goal** shows how many sessions you completed today. In [**Focus board**](focus.png), type a task and press **Enter**, choose a session length, then start. Turn on **Pause during focus sessions** in [**App rules**](rules.png) if motion is distracting. Daily totals reset at the local date change.
+
+For a time-zone comparison, select **Time → Meeting planner**. Choose two Windows zones to display beside local time. On the desktop card, step forward or back in 30-minute increments for up to 24 hours. Check the date alongside the time for each city, then select **Now**. The planner does not send invitations.
+
+In each widget editor, set **Power source** to **Always**, **Plugged in** or **Battery**. Check **Limit hours** for a local time range. For example, `20:00` to `07:00` runs overnight. The end time is excluded. Both conditions must match for a scheduled card to appear.
 
 **Hide** keeps a widget’s settings. **Remove** offers an undo for the latest removal. Use **Duplicate** when you want another instance with its own position and content.
 
@@ -156,14 +173,27 @@ Adjust the launcher theme, scale and corners, then close the app library and cho
 
 For the optional **Windows taskbar** effects, start the VantaGlass desktop first. Try **Clear**, **Frost** or **Tint** and select **Windows** to release the effect. Another taskbar manager can prevent the effect from applying. The VantaGlass dock works independently.
 
+### Shell styles
+
+![Shell styles editor with a taskbar and Start sample](styles.png)
+
+1. Open **Shell styles**. Pick **Midnight** for a crimson Islands and Halo pair, or **Noir** for a slim Rail and Sill with your scene accent. Other pairs are **Ember**, **Fjord**, **Petal** and **Pearl**.
+2. Select **Try 45 s**. Reveal the Windows taskbar and open the Windows Start menu. Check the placement status below the preview when you return. The sample uses demonstration icons. **End trial** restores the previous styles early.
+3. Under **Taskbar**, try **Auto** spacing with **Islands** or **Tiles** on a horizontal bar. Button matching is approximate. Use **Manual** and adjust **Center span**, **Center offset** and **Tile count** if the frame misses the buttons. Adjust **Edge gap** for space around the bar. Under **Start menu**, choose a frame and adjust **Menu clearance**. Enable **Companion panel → Auto** if you also want to frame a visible phone panel.
+4. Under **Color & glow**, choose **Scene** or a custom color. Adjust **Rim glow**, **Tint strength**, **Stroke** and **Corner radius**. For thinner outlines, try a 1 px stroke and reduce the tint until labels read easily.
+5. **Other windows** offers corner accents for a foreground, unmaximized File Explorer window and frames for supported shell panels. **Battery saver** reduces how often VantaGlass checks placement while unplugged.
+6. Select **Apply styles** to keep the settings for future launches. **Reset draft** loads the saved choices. **Stop styles** turns off the frames. You can also choose **Stop shell styles** in the tray.
+
+The visual layer is click-through. VantaGlass draws in separate windows without injecting code into Explorer. Windows decides how its controls are arranged and blurred. The frames disappear when VantaGlass exits. For compatibility details, see [Shell styles](STYLES.md).
+
 ### Taskbar & Start
 
-This editor works with Windows while the VantaGlass desktop is off or on. For the separate VantaGlass app strip and library, use **Dock & launcher** above. Read [Windows integration](WINDOWS.md) for supported controls and compatibility notes before changing Windows or combining shell tools.
+This editor offers 15 Windows preferences and works while the VantaGlass desktop is off or on. On supported horizontal taskbars, try **Taskbar → Taskbar size → Small** to reduce bar height. For the separate VantaGlass app strip and library, use **Dock & launcher** above. Read [Windows integration](WINDOWS.md) for supported controls and compatibility notes before changing Windows or combining shell tools.
 
 ![Taskbar & Start with the Windows preview, apply and undo controls](windows.png)
 
 1. Open **Taskbar & Start**. Choose one change so you can see its effect clearly.
-2. Use the timed preview where available. Check the real Windows taskbar and Start menu while the countdown runs. Let the preview expire to return to your previous configuration.
+2. Choose **Preview 30 s** where available. Check the real Windows taskbar and Start menu while the countdown runs. Let the preview expire to return to your previous configuration.
 3. Choose **Apply** only for changes you intend to keep. Check the result in Windows. Explorer can ignore or reset some appearance effects.
 4. To reverse a committed change, return to **Taskbar & Start** and use **Undo**. Manually applied Windows changes can survive **Exit and restore**. Undo them here before removing the app.
 
@@ -209,7 +239,10 @@ For a private backup, exit the app, then copy `%LOCALAPPDATA%\VantaGlass` and an
 | --- | --- |
 | Wallpaper visible but no clock or widgets after restart | Check the tray, **Start at sign-in**, the desktop state, the two clock switches and **My widgets → Show**. If you moved the folder, re-enable startup from its new location. |
 | Windows changes stayed after closing the studio | Use **Taskbar & Start → Undo**. An applied change has a different lifetime from a timed preview. See [Windows controls](WINDOWS.md) for recovery details. |
-| The dock changed but Start still looks the same | **Dock & launcher** controls the VantaGlass strip and library. Use **Taskbar & Start** for the Windows controls. Check for another app managing the same effect. |
+| A frame seems missing | Open **Shell styles**, select **Try 45 s**, reveal the taskbar or open Start, then check placement status. High contrast pauses the frames. |
+| A widget appears to be missing | Open **My widgets** and check Show, Power source and Limit hours. An overnight card may be outside its active hours. |
+| The folder falls back to the schedule | Check for a matching local file. If it is in a nested folder, turn on **Include subfolders**. Choose **Rescan**. |
+| The dock changed but Start still looks the same | **Dock & launcher** controls the VantaGlass strip and library. Use **Shell styles** for a frame and **Taskbar & Start** for native preferences. Check for another app managing the same effect. |
 | A still picture when motion is expected | Uncover the desktop for several seconds. Check the selected scene, **Wallpaper player**, **Still images only**, Play/Pause, battery mode, focus sessions and app rules. A photo or fallback poster has no motion. |
 | Wrong image or clock at night | Check Windows local time, weekend hours, manual overrides and **Playlists → Switch scenes**. Choose **Resume schedule** for predictable hours. |
 | Green line, frozen frames or an empty desktop after Explorer restarts | Use **Settings → Wallpaper recovery → Reload**. Try the bundled MP4, one screen, standard speed and neutral visual adjustments. The player retries stalls. It cannot diagnose a colored line in otherwise advancing video. |
@@ -221,17 +254,17 @@ For a private backup, exit the app, then copy `%LOCALAPPDATA%\VantaGlass` and an
 ## Restore Windows or remove VantaGlass
 
 1. Turn off **Start at sign-in**, **Apply with desktop** and any lock-picture sync you enabled.
-2. In **Mouse pointers**, choose **Restore**. In **Taskbar & Start**, use **Undo** for Windows changes you want to reverse. Restore any other Windows preferences you set manually, including a prior lock picture or pointer scheme.
+2. In **Shell styles**, select **Stop styles**. In **Mouse pointers**, choose **Restore**. In **Taskbar & Start**, use **Undo** for Windows changes you want to reverse. Restore any other Windows preferences you set manually, including a prior lock picture or pointer scheme.
 3. Choose **Stop desktop**, then disable **Clock only** if the independent clock remains. Use **Exit and restore** in the tray or Settings.
 4. To uninstall the portable app, remove its extracted program folder after exiting. Review the local preferences directory separately. It can hold downloads, generated posters and optimized videos you may want to keep. Do not remove cursor files that an active Windows scheme still uses.
 
 ## Edit the source
 
-Download and extract the [v2.1.0 source ZIP](https://github.com/teja-655/VantaGlass/archive/refs/tags/v2.1.0.zip) or check out the [tagged source](https://github.com/teja-655/VantaGlass/tree/v2.1.0). Open PowerShell in the directory containing `build.ps1`. Keep the source, tests, scenes and looks together. Use the x64 .NET Framework compiler and Windows metadata installed with Windows. If script execution is managed by your organization, use its approved build process.
+Download and extract the [v2.2.0 source ZIP](https://github.com/teja-655/VantaGlass/archive/refs/tags/v2.2.0.zip) or check out the [tagged source](https://github.com/teja-655/VantaGlass/tree/v2.2.0). Open PowerShell in the directory containing `build.ps1`. Keep the source, tests, scenes and looks together. Use the x64 .NET Framework compiler and Windows metadata installed with Windows. If script execution is managed by your organization, use its approved build process.
 
 ~~~powershell
 .\build.ps1 -Test
-.\build\2.1.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
+.\build\2.2.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
 .\build.ps1 -Preview
 .\build.ps1 -Package
 ~~~
@@ -248,14 +281,16 @@ Download and extract the [v2.1.0 source ZIP](https://github.com/teja-655/VantaGl
 | `src/MediaTools.cs` and `src/ColorGrade.cs` | Local poster extraction, conversion, GIF playback and visual adjustments. |
 | `src/GlassClock.cs`, `src/Widget*.cs` and `src/Island*.cs` | Drawing the clock, independent widget instances and interactive island controls. |
 | `src/Launcher.cs`, `src/Dock*.cs` and `src/Pointer*.cs` | The local program catalog, dock construction, original pointer drawing and export. |
+| `src/FolderRotation.cs` | Folder selection, file filtering, posters, changes and rotation timing. |
+| `src/SurfaceStudio.cs`, `src/SurfaceArt.cs` and `src/SurfaceHost.cs` | Frame editor, drawing routines and placement over supported Windows surfaces. |
 | `src/WindowsStudio.cs` | The Taskbar & Start editor and links to Windows Settings. For changes to this page, also review the recovery steps in [Windows controls](WINDOWS.md). |
-| `tests` and [the artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.1.0/artwork/README.md) | Diagnostics and the offline renderers for rebuilding the bundled loops and icon. |
+| `tests` and [the artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.2.0/artwork/README.md) | Diagnostics and the offline renderers for rebuilding the bundled loops and icon. |
 
 ### Try one small change
 
 1. Open `src/WidgetActions.cs` in a text editor and find `case "quote":`. The seven strings in `thoughts` correspond to Sunday through Saturday. Replace today's line inside its quotation marks and save the file as UTF-8.
 2. Close any running copy with **Exit and restore**. Run `.\build.ps1 -Test` from the source folder. Wait for the test result before continuing.
-3. Open `build\2.1.0\VantaGlass\VantaGlass.exe` and go to **Widgets → Personal → Thought of the day**. Check the preview for your line. The app uses your regular preferences, so you can inspect the sample without adding a widget.
+3. Open `build\2.2.0\VantaGlass\VantaGlass.exe` and go to **Widgets → Personal → Thought of the day**. Check the preview for your line. The app uses your regular preferences, so you can inspect the sample without adding a widget.
 4. Close the program before building again. Keep your changes in a separate working copy or a Git branch. If you publish them, include only the source and artwork you intend to share.
 
 The [code license](../LICENSE) and [artwork terms](../MEDIA.md) cover different material. If you distribute a custom version, review both and include only media you have permission to share.

@@ -12,10 +12,21 @@ namespace VantaGlass
         public string Kind, Title, Body="", Zone="UTC", Tone="Scene", Stamp="";
         public double X=-1, Y=-1, Scale=1, Opacity=.90;
         public bool Hidden, Locked, WeatherOptIn;
+        public bool Scheduled;
+        public int FromMinute=420, UntilMinute=1200;
+        public string Power="Always", SecondZone="Tokyo Standard Time";
         public int Goal=10, Count;
         public long Mark, Held;
 
         internal WidgetSetting Copy() {return (WidgetSetting)MemberwiseClone();}
+        internal bool VisibleAt(int minute,System.Windows.Forms.PowerLineStatus power)
+        {
+            if(Hidden || (Power=="Plugged in" && power!=System.Windows.Forms.PowerLineStatus.Online) ||
+                (Power=="Battery" && power!=System.Windows.Forms.PowerLineStatus.Offline))return false;
+            if(!Scheduled)return true;
+            return FromMinute<UntilMinute ? minute>=FromMinute && minute<UntilMinute :
+                minute>=FromMinute || minute<UntilMinute;
+        }
         internal void Reset()
         {
             Count=0; Stamp=""; Mark=Held=0;
@@ -27,6 +38,10 @@ namespace VantaGlass
             Body=Body??"";
             if(Body.Length>1500)Body=Body.Substring(0,1500);
             if(!WidgetLibrary.Tones.Contains(Tone)) Tone="Scene";
+            if(!WidgetLibrary.PowerModes.Contains(Power))Power="Always";
+            if(FromMinute<0 || FromMinute>=1440 || UntilMinute<0 || UntilMinute>=1440 || FromMinute==UntilMinute){
+                Scheduled=false;FromMinute=420;UntilMinute=1200;
+            }
             if(!(Scale>=.7 && Scale<=1.5)) Scale=1;
             if(!(Opacity>=.1 && Opacity<=1)) Opacity=.9;
             if(!(X>=-1 && X<100000 && Y>=-1 && Y<100000)) X=Y=-1;
@@ -34,7 +49,8 @@ namespace VantaGlass
             if(Count<(Kind=="celsius"?-273:0) || Count>100000000) Count=0;
             if(Mark<0 || Mark>DateTime.MaxValue.Ticks) Mark=0;
             if(Held<0 || Held>TimeSpan.FromDays(3650).Ticks) Held=0;
-            if(Kind=="zone") Zone=WidgetLibrary.Zone(Zone).Id;
+            if(Kind=="zone" || Kind=="meeting") Zone=WidgetLibrary.Zone(Zone).Id;
+            if(Kind=="meeting") SecondZone=WidgetLibrary.Zone(SecondZone).Id;
             if((Kind=="photo" || Kind=="folder") && !WidgetLibrary.Local(Body,Kind=="photo")) Body="";
         }
     }
@@ -73,6 +89,7 @@ namespace VantaGlass
                 case "dice":w.Goal=6;break;
                 case "celsius":w.Count=20;break;
                 case "zone":w.Title="World clock";break;
+                case "meeting":w.Zone="Eastern Standard Time";break;
                 case "swatch":w.Body="#FF4963";break;
                 case "words":w.Body="Every word counts.";break;
             }
@@ -80,14 +97,34 @@ namespace VantaGlass
         }
     }
 
+    internal sealed class WidgetPack
+    {
+        internal readonly string Name;
+        internal readonly string[] Kinds;
+        internal WidgetPack(string name,params string[] kinds){Name=name;Kinds=kinds;}
+        internal string[] Missing(Options owner)
+        {
+            return Kinds.Where(id=>!owner.Widgets.Any(w=>w.Kind==id)).ToArray();
+        }
+    }
+
     internal static class WidgetLibrary
     {
         internal const int Limit=64;
+        internal static readonly WidgetPack[] Packs={
+            new WidgetPack("Essentials","month","tasks","apps"),
+            new WidgetPack("Study desk","timer","cards","sessions"),
+            new WidgetPack("Remote work","meeting","week","note"),
+            new WidgetPack("System monitor","cpu","ram","battery"),
+            new WidgetPack("Quick access","places","wheel","controls")
+        };
+        internal static readonly string[] PowerModes={"Always","Plugged in","Battery"};
         internal static readonly string[] Tones={"Scene","Rose","Ice","Mint","Amber","Pearl"};
         internal static readonly string[] Groups={"Time","Goals","Personal","Tools","System","Shortcuts"};
         internal static readonly WidgetKind[] Items={
             new WidgetKind("Time","local","Digital clock","Local time with seconds and date"),
             new WidgetKind("Time","zone","World clock","Time zone and UTC offset"),
+            new WidgetKind("Time","meeting","Meeting planner","Compare local time with two zones and step through the day"),
             new WidgetKind("Time","analog","Dial clock","An analog face with minute marks"),
             new WidgetKind("Time","month","Calendar","Browse months and jump to today"),
             new WidgetKind("Time","week","Week planner","Monday to Sunday with today marked"),
@@ -146,7 +183,7 @@ namespace VantaGlass
         internal static TimeZoneInfo Zone(string id)
         {
             try {return TimeZoneInfo.FindSystemTimeZoneById(id??"UTC");}
-            catch(TimeZoneNotFoundException) {} catch(InvalidTimeZoneException) {}
+            catch(TimeZoneNotFoundException) {} catch(InvalidTimeZoneException) {} catch(ArgumentException) {}
             return TimeZoneInfo.Utc;
         }
         internal static bool Local(string path,bool photo)

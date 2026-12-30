@@ -17,6 +17,31 @@ namespace VantaGlass
     {
         string widgetGroup="Time";
         WidgetSetting removedWidget;
+        WidgetSetting[] addedPack;
+        void WidgetPacks()
+        {
+            Section("Starter packs   /   Add only the widgets you don’t already own");
+            foreach(var pack in WidgetLibrary.Packs){
+                var missing=pack.Missing(o);
+                bool fits=o.Widgets.Count+missing.Length<=WidgetLibrary.Limit;
+                var names=String.Join("   ·   ",pack.Kinds.Select(id=>WidgetLibrary.Find(id).Name));
+                var add=Btn(!fits?"No room":missing.Length==0?"Already added":"Add "+missing.Length,delegate{
+                    var current=pack.Missing(o);
+                    if(current.Length==0 || current.Length+o.Widgets.Count>WidgetLibrary.Limit)return;
+                    addedPack=current.Select(id=>WidgetLibrary.Find(id).Create()).ToArray();
+                    o.Widgets.AddRange(addedPack);
+                    widgetGroup="Mine";
+                    Save();ConfigureWidgets();Navigate(8);
+                    Say(pack.Name+" added. Existing widgets kept their settings.");
+                },fits && missing.Length>0);
+                add.IsEnabled=fits && missing.Length>0;
+                AutomationProperties.SetName(add,"Add "+pack.Name+" pack");
+                Setting(pack.Name,names,add);
+            }
+            var help=Text("Existing widgets count even when hidden. Use My widgets to edit a visibility rule or show a hidden card. You can undo the latest pack before editing its cards.",13,mute);
+            help.TextWrapping=TextWrapping.Wrap;
+            Body.Children.Add(Space(help,2,9));
+        }
         Style WidgetButtons {get{return win.TryFindResource(typeof(Button)) as Style;}}
         WidgetView PreviewWidget(WidgetSetting widget)
         {
@@ -25,16 +50,23 @@ namespace VantaGlass
         void WidgetPage()
         {
             var tabs=Row();
-            foreach(string group in new[]{"Mine"}.Concat(WidgetLibrary.Groups)){
+            foreach(string group in new[]{"Mine","Packs"}.Concat(WidgetLibrary.Groups)){
                 string tab=group;
                 var b=Btn(group=="Mine"?"My widgets  "+o.Widgets.Count:group,delegate{
                     widgetGroup=tab;Navigate(8);
                 },false,group==widgetGroup);
-                b.Padding=new Thickness(13,8,13,8);tabs.Children.Add(Space(b,0,0,6));
+                b.Padding=new Thickness(10,8,10,8);tabs.Children.Add(Space(b,0,0,6));
             }
             Body.Children.Add(tabs);
+            if(widgetGroup=="Packs"){WidgetPacks();return;}
             if(widgetGroup=="Mine"){
                 Section(o.Enabled?"Drag an unlocked title to move a widget":"Start desktop to display saved widgets");
+                if(addedPack!=null){
+                    Setting("Added "+addedPack.Length+" from a pack",String.Join("   ·   ",addedPack.Select(w=>w.Title)),Btn("Undo pack",delegate{
+                        foreach(var created in addedPack)o.Widgets.Remove(created);
+                        addedPack=null;SaveWidgets();
+                    }));
+                }
                 if(removedWidget!=null) {
                     var last=removedWidget;
                     Setting("Removed "+last.Title,"Restore its position and settings.",Btn("Undo",delegate{
@@ -46,6 +78,8 @@ namespace VantaGlass
                 foreach(var widget in o.Widgets){
                     var w=widget;
                     string state=WidgetLibrary.Find(w.Kind).Name+"   /   "+(w.Hidden?"Hidden":w.Locked?"Locked":"Movable")+"   /   "+w.Scale.ToString("0.##")+"×";
+                    if(w.Scheduled)state+="   /   "+Format(w.FromMinute)+"–"+Format(w.UntilMinute);
+                    if(w.Power!="Always")state+="   /   "+w.Power;
                     var actions=Row(
                         Btn(w.Hidden?"Show":"Hide",delegate{w.Hidden=!w.Hidden;SaveWidgets();}),
                         Space(Btn("Edit",()=>EditWidget(w,w.Copy())),6),
@@ -53,7 +87,10 @@ namespace VantaGlass
                             var next=w.Copy();next.X=next.Y=-1;next.Hidden=false;next.WeatherOptIn=false;
                             EditWidget(null,next);
                         }),6),
-                        Space(Btn("Remove",delegate{o.Widgets.Remove(w);removedWidget=w;SaveWidgets();}),6));
+                        Space(Btn("Remove",delegate{
+                            if(addedPack!=null && addedPack.Contains(w))addedPack=null;
+                            o.Widgets.Remove(w);removedWidget=w;SaveWidgets();
+                        }),6));
                     Setting(w.Title,state,actions);
                 }
                 return;
@@ -114,23 +151,29 @@ namespace VantaGlass
             field("Title",title);
 
             string id=draft.Kind;
-            if(id=="zone"){
+            Action<string,string,Action<string>> zonePicker=(label,current,set)=>{
                 var zones=new ListBox{Width=417,Height=114,DisplayMemberPath="DisplayName",Background=Paint("#191920"),
                     Foreground=Brushes.White,BorderBrush=Paint(edge),FontSize=12};
                 var list=TimeZoneInfo.GetSystemTimeZones();
                 zones.ItemsSource=list;
-                zones.SelectedItem=list.FirstOrDefault(z=>z.Id==draft.Zone);
-                zones.Loaded+=delegate{zones.ScrollIntoView(zones.SelectedItem);};
+                zones.SelectedItem=list.FirstOrDefault(z=>z.Id==current);
+                zones.Loaded+=delegate{if(zones.SelectedItem!=null)zones.ScrollIntoView(zones.SelectedItem);};
                 zones.SelectionChanged+=delegate{
                     var selected=zones.SelectedItem as TimeZoneInfo;
-                    if(selected!=null){
-                        draft.Zone=selected.Id;
-                        if(title.Text=="World clock" || title.Text==WidgetLibrary.Zone(original==null?"UTC":original.Zone).StandardName)
-                            title.Text=selected.StandardName;
-                        refresh();
-                    }
+                    if(selected!=null){set(selected.Id);refresh();}
                 };
-                field("Windows time zone",zones);
+                AutomationProperties.SetName(zones,label);
+                field(label,zones);
+            };
+            if(id=="zone"){
+                zonePicker("Windows time zone",draft.Zone,zone=>{
+                    if(title.Text=="World clock" || title.Text==WidgetLibrary.Zone(draft.Zone).StandardName)
+                        title.Text=WidgetLibrary.Zone(zone).StandardName;
+                    draft.Zone=zone;
+                });
+            }else if(id=="meeting"){
+                zonePicker("First time zone",draft.Zone,zone=>draft.Zone=zone);
+                zonePicker("Second time zone",draft.SecondZone,zone=>draft.SecondZone=zone);
             }
             string dataLabel=null;
             switch(id){
@@ -206,6 +249,24 @@ namespace VantaGlass
             var visible=new CheckBox{Content="Show on desktop",IsChecked=!draft.Hidden,Foreground=Brushes.White};
             var locked=new CheckBox{Content="Lock position",IsChecked=draft.Locked,Foreground=Brushes.White};
             field("Visibility",Row(visible,Space(locked,27)));
+            var power=Row();
+            Action showPower=delegate{
+                power.Children.Clear();
+                foreach(string mode in WidgetLibrary.PowerModes){
+                    var button=Btn(mode,()=>draft.Power=mode,false,draft.Power==mode);
+                    power.Children.Add(Space(button,0,0,6));
+                }
+            };
+            showPower();
+            power.AddHandler(Button.ClickEvent,new RoutedEventHandler(delegate{showPower();}));
+            field("Power source",power);
+            var hours=new CheckBox{Content="Limit hours",IsChecked=draft.Scheduled,Foreground=Brushes.White,VerticalAlignment=VerticalAlignment.Center};
+            var from=Input("Widget start time",Format(draft.FromMinute),83,5);
+            var until=Input("Widget end time",Format(draft.UntilMinute),83,5);
+            from.IsEnabled=until.IsEnabled=draft.Scheduled;
+            hours.Click+=delegate{from.IsEnabled=until.IsEnabled=hours.IsChecked==true;};
+            field("Local time   /   24-hour format, overnight ranges allowed",
+                Row(hours,Space(from,16),Space(Text("to",13,mute),8),Space(until,8)));
             var x=Input("X position",Math.Round(draft.X).ToString(),95,6);
             var y=Input("Y position",Math.Round(draft.Y).ToString(),95,6);
             field("Position   /   X and Y in Windows units",Row(x,Space(y,8),Space(Btn("Automatic",delegate{x.Text=y.Text="-1";}),10)));
@@ -216,6 +277,12 @@ namespace VantaGlass
                     if(!Int32.TryParse(x.Text,out gx)||!Int32.TryParse(y.Text,out gy)||gx< -1||gy< -1||gx>99999||gy>99999)
                         throw new InvalidDataException("Use whole numbers for X and Y or select Automatic.");
                     draft.X=gx;draft.Y=gy;draft.Hidden=visible.IsChecked!=true;draft.Locked=locked.IsChecked==true;
+                    draft.Scheduled=hours.IsChecked==true;
+                    if(draft.Scheduled){
+                        draft.FromMinute=Parse(from.Text);draft.UntilMinute=Parse(until.Text);
+                        if(draft.FromMinute==draft.UntilMinute)
+                            throw new InvalidDataException("Choose different hours or clear Limit hours.");
+                    }
                     if(goal!=null){
                         if(!Int32.TryParse(goal.Text,out amount)||amount<(id=="dice"?2:1)||amount>999999)
                             throw new InvalidDataException("Choose a positive whole number. Dice need at least two sides.");
@@ -246,6 +313,7 @@ namespace VantaGlass
             else {
                 int index=o.Widgets.IndexOf(original);
                 if(index<0)return;
+                if(addedPack!=null && addedPack.Contains(original))addedPack=null;
                 o.Widgets[index]=draft;
             }
             widgetGroup="Mine";SaveWidgets();

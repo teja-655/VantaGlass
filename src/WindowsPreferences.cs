@@ -27,6 +27,7 @@ namespace VantaGlass
             new ShellOption(Start,"StartMenuSize","Start size","Choose the size of the Windows menu.",0,"Automatic","Small","Large"),
             new ShellOption(Start,"ShowPinnedSection","Pinned","Hide or reveal the section without unpinning apps.",1,"Hide","Show"),
             new ShellOption(Start,"ShowAllAppsSection","All apps","Show the full app list inside Start.",1,"Hide","Show"),
+            new ShellOption(Bar,"TaskbarSize","Taskbar size","Small reduces bar height on supported horizontal taskbars.",0,"Default","Small"),
             new ShellOption(Bar,"TaskbarAl","Alignment","Move Start and the app buttons together.",1,"Left","Center"),
             new ShellOption("AppBar","AutoHide","Auto-hide","Move to the screen edge to reveal the taskbar.",0,"Off","On"),
             new ShellOption("Search","SearchboxTaskbarMode","Search","Windows can shorten the box on a narrow bar.",2,"Hide","Icon","Box","Icon + label"),

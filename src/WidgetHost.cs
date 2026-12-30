@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Forms=System.Windows.Forms;
 
 namespace VantaGlass
 {
@@ -100,16 +101,28 @@ namespace VantaGlass
     internal sealed partial class Studio
     {
         readonly Dictionary<WidgetSetting,WidgetHost> desktopWidgets=new Dictionary<WidgetSetting,WidgetHost>();
+        bool timedWidgets,powerWidgets;
+        Forms.PowerLineStatus widgetPower;
+        int widgetMinute;
+        static Forms.PowerLineStatus WidgetPower()
+        {
+            try{return Forms.SystemInformation.PowerStatus.PowerLineStatus;}
+            catch(InvalidOperationException){return Forms.PowerLineStatus.Unknown;}
+        }
         void ConfigureWidgets()
         {
             if(test || quitting || !o.Enabled){CloseWidgets();return;}
+            timedWidgets=o.Widgets.Any(w=>!w.Hidden && w.Scheduled);
+            powerWidgets=o.Widgets.Any(w=>!w.Hidden && w.Power!="Always");
+            widgetMinute=(int)DateTime.Now.TimeOfDay.TotalMinutes;
+            widgetPower=powerWidgets?WidgetPower():Forms.PowerLineStatus.Unknown;
             string colour=o.Tint(Active);
             foreach(var item in desktopWidgets.ToArray())
-                if(!o.Widgets.Contains(item.Key)||item.Key.Hidden||(item.Key.Tone=="Scene" && item.Value.Scene!=colour)){
+                if(!o.Widgets.Contains(item.Key)||!item.Key.VisibleAt(widgetMinute,widgetPower)||(item.Key.Tone=="Scene" && item.Value.Scene!=colour)){
                     desktopWidgets.Remove(item.Key);item.Value.Close();
                 }
             foreach(var w in o.Widgets){
-                if(w.Hidden || desktopWidgets.ContainsKey(w))continue;
+                if(!w.VisibleAt(widgetMinute,widgetPower) || desktopWidgets.ContainsKey(w))continue;
                 try{
                     var card=new WidgetView(w,o,colour,win.TryFindResource(typeof(System.Windows.Controls.Button)) as Style,
                         Save,Command,delegate{Open();Navigate(8);EditWidget(w,w.Copy());},false);
@@ -121,13 +134,17 @@ namespace VantaGlass
         }
         void CloseWidgets()
         {
+            timedWidgets=powerWidgets=false;
             foreach(var host in desktopWidgets.Values.ToArray())host.Close();
             desktopWidgets.Clear();
         }
         void WidgetTick()
         {
-            if(desktopWidgets.Count==0)return;
             DateTime now=DateTime.Now;
+            // Re-check even when every widget is currently filtered out.
+            if((timedWidgets && widgetMinute!=(int)now.TimeOfDay.TotalMinutes) ||
+               (powerWidgets && widgetPower!=WidgetPower()))ConfigureWidgets();
+            if(desktopWidgets.Count==0)return;
             foreach(var host in desktopWidgets.Values)host.Pulse(now);
         }
     }

@@ -12,7 +12,7 @@ namespace VantaGlass
     {
         internal static int Run(bool render)
         {
-            int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run()+WindowsChecks.Run();
+            int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run()+WindowsChecks.Run()+FolderChecks.Run()+SurfaceChecks.Run();
             var options=new Options();
             if(Options.Faces.Length!=6 || options.Scale!=1.5)throw new InvalidOperationException("Clock preset defaults");
             if(DirectWallpaper.Parse("http://invalid.local/file.mp4")!=null || DirectWallpaper.Parse("https://localhost/clip.mp4")!=null ||
@@ -63,7 +63,7 @@ namespace VantaGlass
             var folder=Path.Combine(Environment.CurrentDirectory,"docs");
             if(render)Directory.CreateDirectory(folder);
             var view=(FrameworkElement)win.Content;
-            string[] files={"studio","schedule","clock","island","pointers","focus","settings","dock","widgets","lock","wheel","display","playlist","stats","rules","windows"};
+            string[] files={"studio","schedule","clock","island","pointers","focus","settings","dock","widgets","lock","wheel","display","playlist","stats","rules","windows","styles"};
             int count=0;
             for(int i=0;i<files.Length;i++){
                 if(i==5) {
