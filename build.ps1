@@ -5,7 +5,7 @@ try {
  $fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
  $compiler=Join-Path $fx 'csc.exe'
  if(!(Test-Path $compiler)){throw '64-bit Windows and .NET Framework 4.8 are required.'}
- $dest=Join-Path $PSScriptRoot 'build\2.2.0\VantaGlass'
+ $dest=Join-Path $PSScriptRoot 'build\2.3.0\VantaGlass'
  [void](New-Item -Path "$dest\media" -ItemType Directory -Force)
  $files='Crimson-Eclipse.png','Crimson-Eclipse-Live.mp4','Midnight-Sakura.png','Midnight-Sakura-Live.mp4','Sakura-Crossing.png'
  foreach($file in $files){Copy-Item -LiteralPath "media\$file" -Destination "$dest\media"}
@@ -41,17 +41,17 @@ try {
   if($LASTEXITCODE -ne 0){throw 'Screenshot check failed.'}
  }
  if($Package){
-  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.2.0-win-x64.zip'
+  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.3.0-win-x64.zip'
   # Explicit allowlist prevents accidental inclusion of private imports and old build products.
   $bundle=@('VantaGlass.exe','LICENSE','README.md','MEDIA.md')
   foreach($file in $files){$bundle+='media/'+$file}
   foreach($look in $looks){$bundle+='looks/'+$look}
   [void](New-Item -Path "$dest\docs" -ItemType Directory -Force)
-  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules','windows','styles'){
+  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules','windows','styles','setup'){
    Copy-Item -LiteralPath "docs\$page.png" -Destination "$dest\docs"
    $bundle+="docs/$page.png"
   }
-  foreach($guide in 'GUIDE','WINDOWS','TEST-REPORT','control-checks','COMPARISON','STYLES'){
+  foreach($guide in 'GUIDE','WINDOWS','TEST-REPORT','control-checks','COMPARISON','STYLES','DESKTOP'){
    Copy-Item -LiteralPath "docs\$guide.md" -Destination "$dest\docs"
    $bundle+="docs/$guide.md"
   }

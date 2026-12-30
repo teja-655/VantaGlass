@@ -134,6 +134,7 @@ namespace VantaGlass
             TestSavedControls();
             TestShellEditor();
             TestFrames();
+            TestDesktopSetup();
             TestAssert(!o.Enabled && !win.IsVisible && tray == null && clock == null && dock == null && meter == null &&
                 standby == null && registered.Count == 0 && desktopWidgets.Count == 0 && !style.PointersActive &&
                 preview == null && !pulse.IsEnabled, "isolation");
@@ -144,7 +145,11 @@ namespace VantaGlass
         void TestGalleryAndSchedule()
         {
             TestPage(0);
+            TestClick("Browse");
+            TestAssert(browseOnly, "manual wallpaper browsing");
             TestClick("Midnight Sakura");
+            TestClick("Enable click to play");
+            TestAssert(!browseOnly && o.Selected=="sakura", "direct wallpaper clicks");
             TestClick("Favorite"); TestClick("Pin"); TestClick("+ Playlist");
             TestAssert(o.Selected == "sakura" && o.Favorites.Single() == "sakura" &&
                 o.Starred.Single() == "sakura" && o.Queue.Single() == "sakura", "favorite, pin and queue");
@@ -232,6 +237,8 @@ namespace VantaGlass
             TestClick("Obsidian"); TestAssert(c.Glow == "Pulse" && c.Shape == "Notch", "Obsidian preset");
             TestClick("Minimal"); TestAssert(!c.Battery && c.Scale == 90, "Minimal preset");
             TestClick("Midnight"); TestAssert(c.CompactActions && c.Motif == "Cat", "Midnight preset");
+            TestClick("Cinema");
+            TestAssert(c.Media && c.Motif == "Pulse" && c.Accent == "#FF3559" && c.Opacity == 95, "Cinema preset");
             TestClick("Scene"); TestAssert(c.Accent == "Scene" && c.Shape == "Pill", "Scene preset");
             TestClick("Aurora");
             TestAssert(c.Media && c.Glow == "Aurora" && c.Shape == "Wide", "Aurora preset");
@@ -256,6 +263,9 @@ namespace VantaGlass
             TestToggle("Date", () => c.Date);
             TestToggle("Battery", () => c.Battery);
             TestToggle("Now playing", () => c.Media);
+            TestToggle("Quick banks", () => c.QuickBanks);
+            TestToggle("Cover art", () => c.ShowArtwork);
+            TestToggle("Track position", () => c.ShowTimeline);
             TestToggle("Expanded shelf", () => c.Shelf);
             TestToggle("Compact shortcuts", () => c.CompactActions);
             TestClick("Shortcuts"); TestClick("2   Focus"); TestClick("Sound");
@@ -263,6 +273,7 @@ namespace VantaGlass
             TestClick("Behavior");
             TestRange("Open delay", 50, 1200, () => c.HoverDelay);
             TestRange("Close delay", 150, 2500, () => c.CloseDelay);
+            TestToggle("Panel motion", () => c.Motion);
             TestToggle("Hide in full screen", () => c.HideFullscreen);
             TestClick("Click"); TestClick("Move");
             TestAssert(!c.Hover && !c.HideInApps && !TestControls<Slider>(Body).Any(), "trigger and foreground rule");
@@ -284,6 +295,48 @@ namespace VantaGlass
                 TestClick(action, card);
             TestAssert(String.Join(" ", sent) == "expand previous play next mute display darker brighter apps focus wheel studio collapse",
                 "recorded island commands");
+
+            sent.Clear();
+            var cinema = new IslandSettings();
+            cinema.Preset("Cinema");
+            card = new IslandCard(IslandTint(), true, sent.Add, cinema);
+            double idleWidth = card.Width;
+            card.SetClock("10:37 PM", "Thu, 31 Dec", "96% AC");
+            card.SetMedia("A long sample title that should stay inside the island", "Artist", true, true, true, true);
+            TestAssert(card.Width > idleWidth, "compact media appears when a player is available");
+            TestClick("Compact play or pause", card);
+            card.Expanded = true;
+            var panelSize = new Size(card.Width, card.Height);
+            card.SetBrightness(63);
+            var cover = IslandMedia.DecodeCover(File.ReadAllBytes(Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory, "media", "Crimson-Eclipse.png")));
+            TestAssert(cover != null && cover.IsFrozen && Math.Max(cover.PixelWidth, cover.PixelHeight) <= 144,
+                "bounded in-memory media cover");
+            card.SetArtwork(cover);
+            card.SetTimeline(32, 128, true);
+            var seek = TestFind<Slider>("Playback position", card);
+            double requested = -1;
+            card.SeekRequested += x => requested = x;
+            TestAssert(seek.IsEnabled && seek.Value == 25, "media timeline");
+            seek.Value = 50;
+            TestAssert(requested < 0, "no seek before drag release");
+            seek.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+            TestAssert(requested == .5, "seek release");
+            card.SetTimeline(110, 128, false);
+            TestAssert(!seek.IsEnabled, "read-only timeline");
+            card.SetBrightness(null);
+            TestAssert(panelSize.Height == card.Height, "brightness discovery keeps buttons in place");
+            foreach (string name in new[] { "Desktop bank", "Day", "Night", "Pause", "Standby",
+                "Settings bank", "Network", "Bluetooth", "Power", "Display", "Shortcuts bank", "Focus" })
+                TestClick(name, card);
+            card.SetMedia("Nothing playing", "Open a media app", false, false, false, false);
+            TestClick("Videos", card);
+            TestClick("Files", card);
+            TestAssert(String.Join(" ", sent) == "play day night pause standby network bluetooth power display focus videos files",
+                "compact, desktop, settings and idle routes");
+            card.Expanded = false;
+            TestAssert(card.Width == idleWidth, "compact idle width restored");
         }
 
         void TestPointersAndFocus()

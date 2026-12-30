@@ -40,12 +40,22 @@ namespace VantaGlass
         {
             o.Resume();o.FolderMode=o.Cycle=o.ByTheme=false;ResetFolder();paused=false;Say("Following the local day and night schedule.");Change();
         }
+        bool browseOnly;
+        void GalleryPick(Scene item)
+        {
+            if(browseOnly){
+                o.Selected=item.Id;Save();Navigate(0);Say("Selected "+item.Name+". Choose Apply to play it.");return;
+            }
+            if(test){o.Selected=item.Id;Navigate(0);return;}
+            Choose(item.Id);
+        }
         void Wallpapers()
         {
             var s=Selection;
             var hero=Banner(s,220);
             hero.Children.Add(Shade());
-            var actions=Row(Btn(o.Enabled?"Apply now":"Start with this scene",()=>Choose(s.Id),true));
+            var actions=Row(Btn(LiteOwnsDesktop && s.BuiltIn?"Play in Lite":o.Enabled?"Apply now":"Start with this scene",()=>Choose(s.Id),true));
+            actions.Children.Add(Space(Btn(browseOnly?"Enable click to play":"Browse",()=>{browseOnly=!browseOnly;Navigate(0,true);Say(browseOnly?"Browse only. Select a scene and preview it before applying.":"Click a scene to play it.");}),8));
             if(s.Video){
                 play=Btn("▶   Preview",()=>Preview(s,hero));actions.Children.Add(Space(play,10));
             }
@@ -86,7 +96,7 @@ namespace VantaGlass
                 string tag=item.Moving?"LIVE":"STILL";
                 var meta=Pair(Text(item.Name,14,ink,true),Space(Text(tag,10,selected?"#FFA9BA":mute,true),6));
                 var content=Stack(art,Space(meta,13,12,13,13));
-                var card=Btn(item.Name,delegate{o.Selected=item.Id;Save();Navigate(0);Say("Previewing "+item.Name+". Apply to use it until the next switch.");},false,selected);
+                var card=Btn(item.Name,()=>GalleryPick(item),false,selected);
                 card.ToolTip=item.Name;
                 card.HorizontalContentAlignment=HorizontalAlignment.Stretch;
                 card.Padding=new Thickness(0);card.Width=275;

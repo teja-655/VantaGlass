@@ -51,6 +51,7 @@ namespace VantaGlass
             if(Edges==null)Edges=new SurfaceLook();
             Edges.Validate();if(!Edges.Any)RunEdges=false;
             ValidateStudio();
+            ValidateDashboard();
             ValidateFolder();
             if(!new[]{0,5,10,15,30,60}.Contains(IdleMinutes)) IdleMinutes=0;
             if(!new[]{15,25,45,60,90}.Contains(FocusMinutes)) FocusMinutes=25;
@@ -86,6 +87,11 @@ namespace VantaGlass
         public string Slot(DateTime d) { return d>=Boundary(d,true) && d<Boundary(d,false) ? Day : Night; }
         public string At(DateTime d) { return Until>d.Ticks && !String.IsNullOrEmpty(Override) ? Override : Slot(d); }
         public void Choose(string id,DateTime now) { Selected=id; Override=id; Until=Next(now).Ticks; }
+        internal void PlayScene(string id,DateTime now)
+        {
+            Wallpaper=Enabled=true;
+            Choose(id,now);
+        }
         public void Resume() { Override=""; Until=0; }
         public string Tint(Scene s)
         {

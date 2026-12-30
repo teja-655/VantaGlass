@@ -65,12 +65,12 @@ namespace VantaGlass
         {
             if(o.FolderMode){NextFolder(direction);return;}
             var ids=o.Cycle?o.Queue.Where(id=>Store.Library(o).Any(x=>x.Id==id && x.Available)).ToList():Store.Library(o).Where(x=>x.Available).Select(x=>x.Id).ToList();
-            if(ids.Count==0){o.Cycle=false;playingItem="";Change();return;}
+            if(ids.Count==0){o.Cycle=false;playingItem="";ChangeDesktop();return;}
             int pos=ids.IndexOf(Active.Id);
             int step=direction==0?(o.Shuffle&&ids.Count>1?random.Next(1,ids.Count):1):direction;
             string chosen=ids[(pos+step+ids.Count)%ids.Count];
             if(o.Cycle){
-                o.Resume();playingItem=chosen;cycleAt=DateTime.Now.AddMinutes(o.Interval);o.Selected=chosen;Change();
+                o.Resume();playingItem=chosen;cycleAt=DateTime.Now.AddMinutes(o.Interval);o.Selected=chosen;ChangeDesktop();
             }else Choose(chosen);
         }
         void SessionTick(DateTime now)
@@ -116,6 +116,10 @@ namespace VantaGlass
         {
             string source=o.AlwaysStill?scene.Poster:scene.Media;
             if(!File.Exists(source)){
+                if(File.Exists(scene.Poster)){
+                    engine.Configure(o,monitor,true,appBlocked);engine.Play(scene.Poster,scene.Poster);
+                    Say("Video missing. Showing the cover for "+scene.Name+".");return;
+                }
                 engine.Stop();Say("Missing source for "+scene.Name+". Choose another scene.");return;
             }
             engine.Configure(o,monitor,mute||(autoMuted&&o.MuteOthers),appBlocked);

@@ -291,6 +291,7 @@ namespace VantaGlass
                 shellTab=="Start menu"?Row(WindowsLink("Start settings","personalization-start"),Space(WindowsLink("Folders","personalization-start-places"),7)):
                 (FrameworkElement)WindowsLink("Colors","colors");
             Body.Children.Add(Space(Pair(tabs,links),0,12,0,12));
+            if(shellTab=="Colors & glass")Setting("Transparent taskbar and Start","Use the Lite engine to style Windows directly. Shell styles draws optional borders.",Btn("Desktop setup",()=>Navigate(17),true));
             NativeLayouts();
             if(shellProblem!="")Setting("Recovery",shellProblem,Btn("Retry restore",()=>RestoreWindows(true)));
             if(shellTab=="Start menu" && !hasLayout)

@@ -25,6 +25,7 @@ namespace VantaGlass
             caption.VerticalAlignment=o.DockEdge=="Top"?VerticalAlignment.Bottom:VerticalAlignment.Top;
             canvas.Children.Add(caption);
             Body.Children.Add(Space(canvas,0,0,0,12));
+            DashboardSettings();
             Toggle("VantaGlass dock","Show a separate app strip. Pin apps with the star in the library.",o.ShowDock,v=>o.ShowDock=v);
             Setting("Shape","Choose a single bar or separate groups.",Choice(Options.BarShapes,o.DockShape,v=>o.DockShape=v));
             Setting("Windows taskbar","Explorer controls the native bar. Windows 11 may ignore or reset these effects. Select Windows to restore.",

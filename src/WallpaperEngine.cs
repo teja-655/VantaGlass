@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -17,6 +18,9 @@ namespace VantaGlass
     {
         readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
         readonly DispatcherTimer check = new DispatcherTimer(DispatcherPriority.Background);
+        readonly DispatcherTimer firstFrame = new DispatcherTimer(DispatcherPriority.Background);
+        volatile int generation;
+        bool preparing;
         WallpaperNative desktop;
         HwndSource host;
         MediaElement player;
@@ -38,7 +42,7 @@ namespace VantaGlass
         }
         string battery = "Half";
         bool pauseCovered = true, paused, locked, sleeping, disposed, subscribed;
-        bool hasImage, opened, playing, retriedStall;
+        bool hasImage, opened, playing, retriedStall, revealed, retryDecoder;
         int hostAttempts, stalledSamples;
         IntPtr requestedShell;
         TimeSpan previous;
@@ -54,6 +58,8 @@ namespace VantaGlass
             Status = "Off";
             check.Interval = TimeSpan.FromSeconds(2);
             check.Tick += OnTick;
+            firstFrame.Interval=TimeSpan.FromMilliseconds(100);
+            firstFrame.Tick+=ShowFirstFrame;
         }
 
         public static bool IsVideo(string path)
@@ -75,7 +81,7 @@ namespace VantaGlass
                 return;
             }
             string full = Path.GetFullPath(mediaPath);
-            if (IsActive && file == full && poster == posterPath) return;
+            if ((IsActive || preparing || check.IsEnabled) && file == full && poster == posterPath) return;
             file = full;
             poster = posterPath;
             Subscribe();
@@ -89,6 +95,8 @@ namespace VantaGlass
         {
             dispatcher.VerifyAccess();
             Unsubscribe();
+            ++generation;
+            preparing=false;
             ReleaseSurface();
             file = poster = null;
             locked = sleeping = false;
@@ -152,6 +160,7 @@ namespace VantaGlass
                     case SessionSwitchReason.ConsoleConnect:
                     case SessionSwitchReason.RemoteConnect: locked = false; break;
                 }
+                if(!locked && !sleeping && !preparing && !EnsureHost())return;
                 ApplyPolicy();
             });
         }
@@ -160,7 +169,11 @@ namespace VantaGlass
         {
             Send(delegate {
                 if (e.Mode == PowerModes.Suspend) sleeping = true;
-                if (e.Mode == PowerModes.Resume) sleeping = false;
+                if (e.Mode == PowerModes.Resume) {
+                    sleeping = false;
+                    if(!locked && !preparing && !EnsureHost())return;
+                    retriedStall=false;
+                }
                 ApplyPolicy();
             });
         }
@@ -168,36 +181,98 @@ namespace VantaGlass
         void OnDisplay(object sender, EventArgs e)
         {
             Send(delegate {
-                if (file == null) return;
-                if (!IsActive || !desktop.Present(host.Handle,screenIndex)) Reload();
-                else ApplyPolicy();
+                if (file == null || preparing || locked || sleeping) return;
+                if (EnsureHost())ApplyPolicy();
             });
         }
 
+        bool EnsureHost()
+        {
+            if(file==null)return false;
+            try{
+                if(IsActive && desktop!=null && desktop.Present(host.Handle,screenIndex))return true;
+            }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+            if(desktop!=null)requestedShell=IntPtr.Zero;
+            Attach();
+            return false;
+        }
+
+        // Explorer may still be starting. Wait for its reply and decode the image
+        // away from the WPF dispatcher, which also owns the studio and clock.
         void Attach()
         {
-            ReleaseSurface();
+            int request=++generation;
+            bool video=IsVideo(file);
+            string picture=video?poster:file;
+            IntPtr lastShell=requestedShell;
+            preparing=true;
+            check.Stop();
+            firstFrame.Stop();
+            if(player!=null)player.IsMuted=true;
+            if(gif!=null)gif.Set(false,1);
+            Status="Preparing wallpaper";
+            ThreadPool.QueueUserWorkItem(delegate {
+                if(request!=generation)return;
+                WallpaperNative found=null;
+                BitmapSource image=null;
+                try {
+                    found=WallpaperNative.Locate(ref lastShell);
+                    if(request!=generation)return;
+                    if(found!=null){
+                        image=ReadImage(picture);
+                        if(video && image==null)image=ReadImage(Path.Combine(Store.Media,"Sakura-Crossing.png"));
+                    }
+                } catch(Exception){found=null;}
+                if(request!=generation || dispatcher.HasShutdownStarted)return;
+                try {
+                    dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(delegate {
+                        if(request!=generation || disposed || !subscribed)return;
+                        preparing=false;
+                        requestedShell=lastShell;
+                        FinishAttach(found,image,video);
+                    }));
+                } catch(InvalidOperationException){} // Dispatcher has closed.
+            });
+        }
+
+        void FinishAttach(WallpaperNative found,BitmapSource source,bool video)
+        {
             try
             {
-                desktop = WallpaperNative.Locate(ref requestedShell);
-                if (desktop == null) { WaitForExplorer(); return; }
+                if (found==null || !found.Valid) { WaitForExplorer(); return; }
+                // Preserve the prior frame until the new wallpaper is ready.
+                if(!video && source==null){
+                    ReleaseSurface();
+                    Status="Unable to open image";
+                    return;
+                }
+                // Fade a new still over the prior poster, never over a black window.
+                var prior=(!video && hasImage && canvas!=null && settings.Fade && settings.FadeTime>0)?
+                    ((Image)canvas.Children[0]).Source:null;
+                ReleaseSurface();
+                desktop=found;
                 host = desktop.Create();
                 host.SizeToContent = SizeToContent.Manual;
                 canvas = new Grid { ClipToBounds = true, Background = Brushes.Black, IsHitTestVisible = false };
+                hasImage=source!=null;
+                if(hasImage){
+                    var image=new Image{Source=source};
+                    ColorGrade.Apply(image,settings,source.PixelWidth,source.PixelHeight);
+                    canvas.Children.Add(image);
+                    if(prior!=null){
+                        var over=new Image{Source=prior};
+                        var parent=canvas;
+                        ColorGrade.Apply(over,settings,source.PixelWidth,source.PixelHeight);
+                        canvas.Children.Add(over);
+                        var fade=new System.Windows.Media.Animation.DoubleAnimation(1,0,TimeSpan.FromMilliseconds(settings.FadeTime));
+                        fade.Completed+=delegate{parent.Children.Remove(over);};
+                        over.BeginAnimation(UIElement.OpacityProperty,fade);
+                    }
+                }
                 host.RootVisual = canvas;
                 if (!desktop.Present(host.Handle,screenIndex)) { WaitForExplorer(); return; }
                 hostAttempts = 0;
-                bool video = IsVideo(file);
-                hasImage = PutImage(video ? poster : file);
-                if(hasImage && settings.Fade && settings.FadeTime>0){
-                    canvas.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(.12,1,TimeSpan.FromMilliseconds(settings.FadeTime)));
-                }
-                if (!video && !hasImage)
-                {
-                    ReleaseSurface();
-                    Status = "Unable to open image";
-                    return;
-                }
+                check.Interval=TimeSpan.FromSeconds(2);
                 Status = "Still image";
                 if(video)LoadMovie();
                 else if(Path.GetExtension(file).ToLowerInvariant()==".gif"&&!settings.AlwaysStill){
@@ -215,24 +290,22 @@ namespace VantaGlass
             }
         }
 
-        bool PutImage(string path)
+        internal static BitmapSource ReadImage(string path)
         {
-            if (String.IsNullOrEmpty(path) || !File.Exists(path)) return false;
-            try
-            {
-                var source = new BitmapImage();
-                source.BeginInit();
-                source.CacheOption = BitmapCacheOption.OnLoad;
-                source.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-                source.UriSource = new Uri(Path.GetFullPath(path));
-                source.EndInit();
-                source.Freeze();
-                var image=new Image{Source=source};
-                ColorGrade.Apply(image,settings,source.PixelWidth,source.PixelHeight);
-                canvas.Children.Add(image);
-                return true;
-            }
-            catch (Exception) { return false; }
+            if (String.IsNullOrEmpty(path) || !File.Exists(path))return null;
+            try {
+                using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                    var source=new BitmapImage();
+                    source.BeginInit();
+                    source.CacheOption=BitmapCacheOption.OnLoad;
+                    // A stream has no cache URI. IgnoreImageCache would try to
+                    // evict a null key on .NET Framework and discard the poster.
+                    source.StreamSource=stream;
+                    source.EndInit();
+                    source.Freeze();
+                    return source;
+                }
+            } catch(Exception){return null;}
         }
 
         void LoadMovie()
@@ -244,6 +317,7 @@ namespace VantaGlass
                 // This masks thin edge artifacts without inspecting the screen.
                 Margin = new Thickness(-3), Opacity = 0, ScrubbingEnabled = true
             };
+            if(hasImage)canvas.Children[0].Opacity=1;
             player.MediaOpened += Opened;
             player.MediaFailed += Failed;
             player.MediaEnded += Ended;
@@ -251,14 +325,50 @@ namespace VantaGlass
             canvas.Children.Add(player);
             player.Source = new Uri(file);
             Status = "Opening video";
-            // Pause at frame zero while the decoder opens, then honor the current policy.
-            player.Pause();
+            // Prime muted and hidden. Some codecs delay MediaOpened on Pause
+            // before the first Play. Opened will pause immediately if required.
+            playing=true;
+            player.Play();
+        }
+
+        // Opening the decoder does not mean that a frame is already available.
+        // Keep the poster above black until the media clock has advanced.
+        internal static bool CanReveal(bool ready,bool running,TimeSpan progress)
+        {
+            return ready && running && progress>=TimeSpan.FromMilliseconds(32);
+        }
+
+        void ShowFirstFrame(object sender,EventArgs args)
+        {
+            if(preparing || player==null || !playing || !opened){firstFrame.Stop();return;}
+            try {
+                if(!CanReveal(opened,playing,player.Position))return;
+                firstFrame.Stop();
+                revealed=true;
+                player.Opacity=1;
+                UpdatePlayingStatus();
+                if(hasImage && settings.Fade && settings.FadeTime>0){
+                    var movie=player;
+                    var fade=new System.Windows.Media.Animation.DoubleAnimation(0,1,TimeSpan.FromMilliseconds(settings.FadeTime));
+                    fade.Completed+=delegate{
+                        if(movie==player && hasImage && canvas!=null)canvas.Children[0].Opacity=0;
+                    };
+                    player.BeginAnimation(UIElement.OpacityProperty,fade);
+                }else if(hasImage)canvas.Children[0].Opacity=0;
+            } catch(Exception){VideoUnavailable();}
+        }
+
+        void UpdatePlayingStatus()
+        {
+            if(!revealed){Status="Starting playback";return;}
+            double speed=player.SpeedRatio;
+            Status=speed==1.0?"Playing":"Playing   "+speed.ToString("0.##")+"×";
         }
 
         void Opened(object sender, RoutedEventArgs args)
         {
             if (sender != player) return;
-            if (!player.HasVideo) { VideoUnavailable(); return; }
+            if (!player.HasVideo || player.NaturalVideoWidth<1 || player.NaturalVideoHeight<1) { VideoUnavailable(); return; }
             opened = true;
             ApplyPolicy();
         }
@@ -287,7 +397,10 @@ namespace VantaGlass
             if (hasImage)
             {
                 ClosePlayer();
-                Status = "Video unavailable. Showing poster.";
+                // A video driver can still be initializing just after sign-in.
+                // Retry once on the next check, never loop on an unsupported file.
+                retryDecoder=!retriedStall;
+                Status = retryDecoder?"Retrying video. Showing poster.":"Video unavailable. Showing poster.";
                 if (IsActive) check.Start();
             }
             else
@@ -312,17 +425,21 @@ namespace VantaGlass
 
         void ApplyPolicy()
         {
-            if(!IsActive || (gif==null && (!opened||player==null)))return;
+            if(preparing || !IsActive || (gif==null && (!opened||player==null)))return;
             try
             {
                 bool mobile = Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline;
-                bool hidden=desktop.Covered(screenIndex);
-                bool full=Foreground.Full();
+                bool hidden=pauseCovered && desktop.Covered(screenIndex);
+                bool full=(settings.PauseFull || settings.MuteFull) && !desktop.ViewingDesktop() && Foreground.Full();
                 string hold = HoldReason(paused, sleeping || locked, mobile, battery,pauseCovered && hidden);
                 if(hold==null && forcedPause)hold="Paused for app";
                 if(hold==null && settings.PauseFull && full)hold="Paused in full screen";
                 if(hold==null && settings.OnlyPlugged && mobile)hold="Waiting for AC";
                 double speed=PlaybackRate(mobile,battery)*settings.Speed/100d;
+                // Respond quickly when a covering window is minimized. Keep the
+                // longer idle cadence during intentional or battery holds.
+                var interval=TimeSpan.FromMilliseconds(hold=="Paused while covered" || hold=="Paused in full screen"?500:2000);
+                if(check.Interval!=interval)check.Interval=interval;
                 if(gif!=null){
                     gif.Set(hold==null,speed);Status=hold??"Playing GIF";return;
                 }
@@ -330,6 +447,7 @@ namespace VantaGlass
                 player.IsMuted=settings.Muted||secondary||(settings.MuteFull&&full);
                 if (hold != null)
                 {
+                    firstFrame.Stop();
                     if (playing) player.Pause();
                     // A paused, newly opened video may have no presentable frame yet.
                     // Leave the poster visible until the first playback request.
@@ -340,36 +458,39 @@ namespace VantaGlass
                     return;
                 }
                 if (player.SpeedRatio != speed) player.SpeedRatio = speed;
-                if (!playing)
-                {
-                    player.Play();
-                    player.Opacity = 1;
-                }
+                if (!playing)player.Play();
+                if(!hasImage)player.Opacity=1;
                 playing = true;
-                Status = speed == 1.0 ? "Playing" : "Playing   "+speed.ToString("0.##")+"×";
+                if(!revealed && !firstFrame.IsEnabled)firstFrame.Start();
+                UpdatePlayingStatus();
             }
             catch (Exception) { VideoUnavailable(); }
         }
 
+        internal static int RetrySeconds(int failures)
+        {
+            return failures<=2?1:failures<=4?2:failures<=6?5:failures<=8?10:30;
+        }
         void WaitForExplorer()
         {
             ReleaseSurface();
-            if (++hostAttempts <= 4)
-            {
-                Status = "Waiting for desktop";
-                check.Start();
-            }
-            else Status = "Desktop host unavailable. Reload after Explorer is ready.";
+            hostAttempts=Math.Min(hostAttempts+1,9);
+            // Allow a second handshake if Explorer accepted the first request
+            // before its surfaces existed. After that, only inspect the layout.
+            if(hostAttempts==5)requestedShell=IntPtr.Zero;
+            int seconds=RetrySeconds(hostAttempts);
+            Status = "Waiting for desktop. Retrying in "+seconds+" s.";
+            check.Interval=TimeSpan.FromSeconds(seconds);
+            check.Start();
         }
 
         void OnTick(object sender, EventArgs args)
         {
-            if (disposed || file == null || sleeping || locked) return;
-            if (!IsActive || !desktop.Valid)
-            {
-                // The original WorkerW can be replaced without a new Explorer process.
-                if (desktop != null) requestedShell = IntPtr.Zero;
-                Attach();
+            if (disposed || file == null || sleeping || locked || preparing) return;
+            if(!EnsureHost())return;
+            if(retryDecoder && !paused && !forcedPause){
+                retryDecoder=false;retriedStall=true;
+                try{LoadMovie();}catch(Exception){VideoUnavailable();}
                 return;
             }
             if(player==null && gif==null)return;
@@ -379,11 +500,11 @@ namespace VantaGlass
             {
                 TimeSpan now = player.Position;
                 if (opened && now != previous) stalledSamples = 0;
-                else if (++stalledSamples >= 8)
+                else if (++stalledSamples >= 4)
                 {
                     // Never restart a paused player. If a running presentation
-                    // stops advancing for 16 s, try its decoder once per scene.
-                    if (!opened || retriedStall) VideoUnavailable();
+                    // stops advancing for 8 s, try its decoder once per scene.
+                    if (retriedStall) VideoUnavailable();
                     else
                     {
                         retriedStall = true;
@@ -399,25 +520,32 @@ namespace VantaGlass
 
         void ClosePlayer()
         {
+            firstFrame.Stop();
             var old = player;
             player = null;
-            playing = opened = false;
+            playing = opened = revealed = false;
             previous = TimeSpan.Zero;
             stalledSamples = 0;
             if (old == null) return;
             old.MediaOpened -= Opened;
             old.MediaFailed -= Failed;
             old.MediaEnded -= Ended;
-            old.Close();
-            canvas.Children.Remove(old);
+            try{old.Close();}catch(InvalidOperationException){}
+            if(canvas!=null){
+                canvas.Children.Remove(old);
+                if(hasImage && canvas.Children.Count>0)canvas.Children[0].Opacity=1;
+            }
         }
 
         void ReleaseSurface()
         {
             check.Stop();
+            retryDecoder=false;
             if(gif!=null){gif.Dispose();gif=null;}
             ClosePlayer();
-            if (host != null && !host.IsDisposed) host.Dispose();
+            if (host != null && !host.IsDisposed){
+                try{host.Dispose();}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+            }
             host = null;
             canvas = null;
             desktop = null;
@@ -429,6 +557,7 @@ namespace VantaGlass
             if (disposed) return;
             Stop();
             check.Tick -= OnTick;
+            firstFrame.Tick-=ShowFirstFrame;
             disposed = true;
         }
     }

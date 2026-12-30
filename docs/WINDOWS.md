@@ -1,10 +1,12 @@
 # Windows taskbar and Start menu
 
-[VantaGlass 2.2.0](../README.md) · [Desktop guide](GUIDE.md) · [Shell styles](STYLES.md) · [Comparison with Lite Wallpaper](COMPARISON.md) · [Test results and limits](TEST-REPORT.md) · [Control checks](control-checks.md)
+**For Lite Wallpaper’s native Clear taskbar and Crystal Start menu**, follow [Desktop setup](DESKTOP.md). The Windows preferences below are independent from Lite’s own effects.
+
+[VantaGlass 2.3.0](../README.md) · [Desktop guide](GUIDE.md) · [Shell styles](STYLES.md) · [Comparison with Lite Wallpaper](COMPARISON.md) · [Test results and limits](TEST-REPORT.md) · [Control checks](control-checks.md)
 
 Open **Taskbar & Start** to customize Windows for your current account. You can leave **Start desktop** off and keep your existing wallpaper. The picture at the top is a layout sketch with sample icons and colors. **Preview 30 s** changes real Windows preferences temporarily.
 
-Version 2.2.0 has **15 Windows preferences with 34 choices** across Taskbar, Start menu and Colors & glass. Some need a recent Windows update. For decorative effects, open the separate [Shell styles editor](STYLES.md) using the button beside those tabs.
+Version 2.3.0 has **15 Windows preferences with 34 choices** across Taskbar, Start menu and Colors & glass. Some need a recent Windows update. For decorative effects, open the separate [Shell styles editor](STYLES.md) using the button beside those tabs.
 
 ![Taskbar and Start editor with a layout sketch and controls for the Windows taskbar](windows.png)
 
@@ -97,8 +99,8 @@ Failed restorations keep their entries for retry. An unreadable journal pauses n
 
 ## Implementation and compatibility
 
-The editor and recovery logic are implemented in [WindowsStudio.cs](https://github.com/teja-655/VantaGlass/blob/v2.2.0/src/WindowsStudio.cs) and [WindowsPreferences.cs](https://github.com/teja-655/VantaGlass/blob/v2.2.0/src/WindowsPreferences.cs). The shell owns the final rendering. VantaGlass uses no injected shell extension and does not restart Explorer to force an update.
+The editor and recovery logic are implemented in [WindowsStudio.cs](https://github.com/teja-655/VantaGlass/blob/v2.3.0/src/WindowsStudio.cs) and [WindowsPreferences.cs](https://github.com/teja-655/VantaGlass/blob/v2.3.0/src/WindowsPreferences.cs). The shell owns the final rendering. VantaGlass uses no injected shell extension and does not restart Explorer to force an update.
 
 - **Auto-hide** uses the documented Windows shell messages for [reading taskbar state](https://learn.microsoft.com/en-us/windows/win32/shell/abm-getstate) and [setting it](https://learn.microsoft.com/en-us/windows/win32/shell/abm-setstate). The edge label uses [the taskbar position query](https://learn.microsoft.com/en-us/windows/win32/shell/abm-gettaskbarpos).
 - **Other controls** use a fixed list of current-account DWORD preferences under `Software\Microsoft\Windows\CurrentVersion` in Start, Explorer, Search and Themes. These value names are implementation details that can change with Windows. VantaGlass sends a [settings change notification](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange) after a successful batch. The notification cannot guarantee an immediate redraw.
-- **Build checks** estimate whether the newer Start controls and taskbar size are available. Version 2.2.0 offers those controls for builds 26300 and above, or builds 26100 through 26299 with an update revision of at least 9000. This threshold is a VantaGlass estimate. A Windows feature can still be unavailable on a qualifying build. Compare your Windows Settings page with the [release test report](TEST-REPORT.md). The [automated recovery tests](https://github.com/teja-655/VantaGlass/blob/v2.2.0/tests/WindowsChecks.cs) use a temporary journal and simulated Windows preferences.
+- **Build checks** estimate whether the newer Start controls and taskbar size are available. Version 2.3.0 offers those controls for builds 26300 and above, or builds 26100 through 26299 with an update revision of at least 9000. This threshold is a VantaGlass estimate. A Windows feature can still be unavailable on a qualifying build. Compare your Windows Settings page with the [release test report](TEST-REPORT.md). The [automated recovery tests](https://github.com/teja-655/VantaGlass/blob/v2.3.0/tests/WindowsChecks.cs) use a temporary journal and simulated Windows preferences.

@@ -237,7 +237,7 @@ namespace VantaGlass
             int index=folderItems.Step(i,direction,o.Shuffle,random);
             if(index<0){ScanFolder();Say("Waiting for a matching file. The schedule is still available.");return;}
             if(index==i && direction==0){folderDue=DateTime.UtcNow.AddMinutes(o.Interval);return;}
-            o.Resume();SelectFolderScene(index);Change();
+            o.Resume();SelectFolderScene(index);ChangeDesktop();
         }
         void FolderTick(DateTime now)
         {

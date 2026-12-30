@@ -326,12 +326,20 @@ namespace VantaGlass
         }
     }
 
-    // A non-activating, bottom-of-Z-order desktop window. No Explorer process access.
+    // A non-activating desktop window immediately above Explorer and below apps.
     internal sealed class GlassClock : Window
     {
         const double FaceWidth=360, CalendarHeight=425;
         const int ExStyle=-20, ToolWindow=0x80, NoActivate=0x08000000;
-        const uint NoSize=1, NoMove=2, DontActivate=0x10;
+        const uint NoSize=1, NoMove=2, DontActivate=0x10, KeepOwnerOrder=0x200;
+        [DllImport("user32.dll")]
+        static extern IntPtr GetWindow(IntPtr window,uint direction);
+        [DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr window,int command);
+        [DllImport("user32.dll")]
+        static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")]
+        static extern bool IsWindowVisible(IntPtr window);
         [DllImport("user32.dll", EntryPoint="GetWindowLongW")]
         static extern int GetStyle(IntPtr window,int index);
         [DllImport("user32.dll", EntryPoint="SetWindowLongW")]
@@ -341,7 +349,8 @@ namespace VantaGlass
 
         readonly Action<string> command;
         readonly Action<double,double> moved;
-        readonly DispatcherTimer timer=new DispatcherTimer(DispatcherPriority.Background);
+        readonly DispatcherTimer timer=new DispatcherTimer(DispatcherPriority.Render);
+        IntPtr anchor;
         readonly Canvas surface=new Canvas { Width=FaceWidth };
         readonly Canvas face=new Canvas { Width=FaceWidth };
         readonly Border calendar=new Border { Width=FaceWidth, Height=CalendarHeight-10,
@@ -400,7 +409,10 @@ namespace VantaGlass
                 }
                 else timer.Stop();
             };
-            timer.Interval=TimeSpan.FromSeconds(1);
+            StateChanged+=delegate {
+                if(!closed && WindowState==WindowState.Minimized)
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(SendBehindApps));
+            };
             timer.Tick+=delegate {Tick(false);};
             Closed+=delegate {
                 closed=true;
@@ -415,16 +427,42 @@ namespace VantaGlass
 
         void SendBehindApps()
         {
-            if (closed || !IsVisible) return;
+            if(closed || !IsVisible || dragging || pressed)return;
             IntPtr hwnd=new WindowInteropHelper(this).Handle;
-            if(hwnd!=IntPtr.Zero)
-                SetWindowPos(hwnd,new IntPtr(1),0,0,0,0,NoSize|NoMove|DontActivate);
+            if(hwnd==IntPtr.Zero)return;
+            // Show Desktop can minimize a tool window or raise the icon surface.
+            // Restore only our clock, without taking foreground focus.
+            bool restore=IsIconic(hwnd) || !IsWindowVisible(hwnd);
+            if(restore)ShowWindow(hwnd,4); // SW_SHOWNOACTIVATE
+            IntPtr desktop=WallpaperNative.IconHost();
+            if(desktop==IntPtr.Zero){
+                // Explorer is still starting. Keep the clock out of the way.
+                if(anchor!=new IntPtr(1) && SetWindowPos(hwnd,new IntPtr(1),0,0,0,0,
+                    NoSize|NoMove|DontActivate|KeepOwnerOrder))anchor=new IntPtr(1);
+                return;
+            }
+            IntPtr above=GetWindow(desktop,3); // GW_HWNDPREV
+            if(above==hwnd){anchor=desktop;return;}
+            // Leave neighbouring desktop widgets alone when they have moved
+            // between the clock and Explorer. No SetWindowPos on steady ticks.
+            if(!restore && desktop==anchor){
+                IntPtr other=above;
+                for(int n=0;n<16 && other!=IntPtr.Zero;n++){
+                    if(other==hwnd)return;
+                    if(IsWindowVisible(other) && (GetStyle(other,ExStyle)&NoActivate)==0)break;
+                    other=GetWindow(other,3);
+                }
+            }
+            // Inserting after a topmost HWND would make our window topmost too.
+            if(above!=IntPtr.Zero && (GetStyle(above,ExStyle)&8)!=0)above=IntPtr.Zero;
+            if(SetWindowPos(hwnd,above,0,0,0,0,NoSize|NoMove|DontActivate|KeepOwnerOrder))
+                anchor=desktop;
         }
 
         void ScreenChanged(object sender,System.ComponentModel.PropertyChangedEventArgs e)
         {
             if(e.PropertyName=="WorkArea" || String.IsNullOrEmpty(e.PropertyName))
-                Dispatcher.BeginInvoke(new Action(delegate { if(!closed) ArrangeClock(); }));
+                Dispatcher.BeginInvoke(new Action(delegate { if(!closed){ArrangeClock();SendBehindApps();} }));
         }
 
         readonly ClockFaceView artwork=new ClockFaceView();
@@ -551,9 +589,16 @@ namespace VantaGlass
             focusBar.Background=ClockArt.Brush(ClockArt.Mix(ClockArt.Ink,c,.20,207));
         }
 
+        // Recalculate on every tick so UI contention, sleep and time corrections
+        // never accumulate drift. A small margin keeps the tick past the boundary.
+        internal static int NextClockDelay(DateTime now){return 1003-now.Millisecond;}
+
         void Tick(bool force)
         {
+            if(closed)return;
+            if(!force)SendBehindApps();
             DateTime now=DateTime.Now;
+            timer.Interval=TimeSpan.FromMilliseconds(NextClockDelay(now));
             // Both schedule slots can use one wallpaper but different clock faces.
             if(preferences!=null && nightProfile!=preferences.NightClockAt(now))
                 Configure(preferences,sceneAccent,counter.Text);

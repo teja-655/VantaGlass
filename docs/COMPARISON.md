@@ -1,5 +1,13 @@
 # VantaGlass and Lite Wallpaper on Windows
 
+## 2.3.0 update
+
+The largest difference is the engine. VantaGlass 2.3 can control a **separately installed** [Lite Wallpaper](https://github.com/HM-dev3/lite-wallpaper) runtime for native taskbar and Start materials. It offers six taskbar and six Start choices, opacity and corner adjustments, a taskbar edge setting, three Start sizes, paired looks, status, basic playback and last-pair undo. [Follow the connection guide](DESKTOP.md).
+
+To use the whole original feature set, select **Open full Lite editor**. That opens the original program. VantaGlass does not implement every Lite feature internally. It adds its own schedule, optional controls, clock, island and wallpaper player, with standalone startup and recovery work in 2.3. Lite and VantaGlass keep separate profiles. Settings do not automatically migrate between PCs.
+
+The 2.2 comparison below describes standalone behavior before this connection was introduced. See the [2.3 test report](TEST-REPORT.md) for current evidence and limits.
+
 ## What changed in VantaGlass 2.2.0
 
 Compare this release with [Lite Wallpaper 4.1.2](https://github.com/HM-dev3/lite-wallpaper/releases/tag/v4.1.2) using its [feature overview](https://github.com/HM-dev3/lite-wallpaper/blob/v4.1.2/README.md) and [version history](https://github.com/HM-dev3/lite-wallpaper/blob/v4.1.2/CHANGELOG.md). The laptop had Lite Wallpaper runtime 4.0.6 installed. We tested VantaGlass without replacing the active wallpaper setup. The later sections preserve the 2.1 starting point.

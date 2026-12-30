@@ -1,12 +1,12 @@
 # How VantaGlass tests its controls
 
-The 2.2.0 interaction suite passed **610 assertions** across 17 studio editors on a Windows laptop. It raised **485 button clicks**, exercised **72 slider endpoints** and made **15 text edits**. These counts include repeated actions such as toggling a preference twice or using a calculator keypad. The counts measure interactions. Several clicks can belong to one feature.
+The 2.3.0 interaction suite passed **670 assertions** across 18 studio editors on a Windows laptop. It raised **530 button clicks**, exercised **82 slider endpoints** and made **15 text edits**. These counts include repeated actions such as toggling a preference twice or using a calculator keypad. The counts measure interactions. Several clicks can belong to one feature.
 
 The **Shell styles** and **Taskbar & Start** UI tests stop at the draft. A separate drawing suite checks rendered pixels and simulated Windows panel positions. A separate suite checks undo with simulated Windows preferences. See [Windows integration](WINDOWS.md) and the [release test report](TEST-REPORT.md) for the Windows tests and live observations.
 
 ## Repeat the checks
 
-1. Download the [Windows release](https://github.com/teja-655/VantaGlass/releases/tag/v2.2.0), verify it and extract the entire ZIP as described in the [setup guide](GUIDE.md#download-and-check-the-app).
+1. Download the [Windows release](https://github.com/teja-655/VantaGlass/releases/tag/v2.3.0), verify it and extract the entire ZIP as described in the [setup guide](GUIDE.md#download-and-check-the-app).
 2. Open PowerShell in the directory containing the extracted executable. Run the following commands.
 
 ~~~powershell
@@ -18,20 +18,21 @@ The app prints a summary on success. A failing assertion stops the run and gives
 
 ## What the suite does
 
-The [test source](https://github.com/teja-655/VantaGlass/blob/v2.2.0/tests/InteractionChecks.cs) creates a hidden WPF studio with fresh sample settings. It locates controls by their accessibility names and raises WPF events in the app. It checks the resulting settings, labels, navigation, validation messages and command callbacks. The settings round trip uses a private temporary directory that the test removes on exit.
+The [test source](https://github.com/teja-655/VantaGlass/blob/v2.3.0/tests/InteractionChecks.cs) creates a hidden WPF studio with fresh sample settings. It locates controls by their accessibility names and raises WPF events in the app. It checks the resulting settings, labels, navigation, validation messages and command callbacks. The settings round trip uses a private temporary directory that the test removes on exit.
 
 | Editor | Behaviors exercised |
 | --- | --- |
-| Wallpapers | Choose a scene, favorite, pin, queue and reverse each action. Check five filters, search, clearing, reordering, an edge boundary and links to other editors. |
+| Desktop setup | Check first-use controls, the standalone entry and navigation, three paired drafts, all six taskbar and six Start designs, three sizes and five slider ranges. Real engine calls are excluded in test mode. |
+| Wallpapers | Check Browse and direct play modes. Choose a scene, favorite, pin, queue and reverse each action. Check five filters, search, clearing, reordering, an edge boundary and links to other editors. |
 | Schedule | Reject invalid and equal times. Save 00:00 and 23:59, preserve draft edits when enabling weekends, set weekend hours, change both scenes and resume the schedule. |
 | Glass clock | Select six faces, copy styles in both directions, check independent day and night colors, reject invalid hex, select fonts, date formats, time zones and nine anchors. Check scale limits, step buttons, caption, calendar, position lock, shortcut strip, visibility and reset. |
-| Dynamic island | Select five presets, shapes, motifs, surface, color and power options. Check six anchors, offset limits, placement on a small screen, content switches, shortcuts, delays and visibility rules. A recorder captures media, volume, brightness and shortcut requests without commanding devices. |
+| Dynamic island | Select six presets, shapes, motifs, surface, color and power options. Check six anchors, offset limits, placement on a small screen, content switches, shortcuts, delays and visibility rules. Check quick banks, idle actions, artwork options, timeline and the compact media action. A recorder captures media, volume, brightness and shortcut requests without commanding devices. |
 | Mouse pointers | Select eight packs, color, smallest and largest sizes, three speeds, animation, click ripple and trail preferences. Confirm the pointer scheme stays inactive. |
 | Focus board | Select durations, start, pause, resume, reset and simulate completion. Reject blank tasks, complete, reopen, delete and undo after inserting another item. Preserve an unsent draft when the timer expires. |
 | Settings | Test an inactive wallpaper reload, playback preferences, all three battery modes, shortcuts preference and standby navigation. |
 | Shell styles | Check six pairs, six frames for each surface, Off, Auto and manual fitting, the companion option, eight accent choices, all nine sliders, optional windows, battery mode, reset, empty styles and navigation to the Windows layout. |
 | Taskbar & Start | Select all 34 choices across 15 preferences. Stage and compare the four layout presets. Check the draft, associated previous values, reset and discard, mode and accent dependencies, the empty menu guard and the states of the Preview and Apply buttons. |
-| Dock & launcher | Select six shapes, edge, alignment, accent and four launcher themes. Exercise size, opacity, rounding, spacing, glow, compact mode, outline, floating, clock, search, stacking, auto-hide, maximized behavior and folder visibility. |
+| Dock & launcher | Select six shapes, edge, alignment, accent and four launcher themes. Exercise size, opacity, rounding, spacing, glow, compact mode, outline, floating, clock, search, stacking, auto-hide, maximized behavior and folder visibility. The general self-test separately exercises Quick controls including source selection, layout and button assignments. |
 | Widgets | Verify gallery counts by group, hide, show, remove and undo. Add a Remote work pack, check for duplicates, undo the pack and exercise the meeting planner. Test tally, checklist, timer completion and restart, stopwatch, calculator error recovery, flashcards, habit check-in and recorded shortcut commands. |
 | Lock & standby | Check fixed and following scenes, idle delay, video preference, four clock layouts, size, dimming, time, date and battery. Verify lock-picture synchronization stays off. |
 | Action wheel | Select each of nine slots, reassign the center, adjust radius and dwell behavior, then reset. |

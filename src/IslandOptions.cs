@@ -42,6 +42,7 @@ namespace VantaGlass
         public int Scale = 100, X, Y, Opacity = 88, Period = 6, HoverDelay = 200, CloseDelay = 450;
         public bool Hover = true, HideFullscreen = true, PowerSaver = true, HideInApps = true;
         public bool Clock = true, Battery = true, Media, Date, CompactActions, Shelf = true;
+        public bool ShowArtwork = true, ShowTimeline = true, QuickBanks = true, Motion = true;
         public bool Dwell;
         public int DwellDelay = 850, WheelRadius = 184;
         public string[] Wheel = (string[])WheelDefault.Clone();
@@ -104,6 +105,7 @@ namespace VantaGlass
                 case "Obsidian": Shape = "Notch"; Accent = "#FF214E"; Motif = "Pulse"; Glow = "Pulse"; Opacity = 98; break;
                 case "Aurora": Shape = "Wide"; Accent = "#73F1D7"; Glow = "Aurora"; Motif = "Orbit"; Media = true; break;
                 case "Midnight": Shape = "Panel"; Accent = "#A799FF"; Glow = "Pulse"; Motif = "Cat"; CompactActions = true; break;
+                case "Cinema": Accent = "#FF3559"; Motif = "Pulse"; Media = true; Opacity = 95; Glow = "Steady"; break;
                 case "Minimal": Shape = "Compact"; Motif = "Moon"; Glow = "Off"; Battery = false; Scale = 90; break;
             }
         }

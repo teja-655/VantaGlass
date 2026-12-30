@@ -1,4 +1,6 @@
-# Shell styles in VantaGlass 2.2
+# Optional shell frames in VantaGlass 2.3
+
+For the native Lite Wallpaper designs, use [Desktop setup](DESKTOP.md). Leave the frames below off to avoid an extra layer.
 
 [Desktop guide](GUIDE.md) · [Native Windows controls](WINDOWS.md) · [Feature comparison](COMPARISON.md) · [Test report](TEST-REPORT.md)
 

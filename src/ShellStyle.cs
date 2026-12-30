@@ -34,6 +34,7 @@ namespace VantaGlass
         string[] targets = new string[9], exceptions = new string[0];
         string fingerprint;
         bool moveAside;
+        DateTime manualUntil;
         int beat;
         readonly DispatcherTimer tick = new DispatcherTimer(DispatcherPriority.Background);
         readonly DispatcherTimer hover = new DispatcherTimer(DispatcherPriority.Input);
@@ -46,7 +47,11 @@ namespace VantaGlass
 
         public string Status
         {
-            get { return strip == null ? "Island off" : (translucent ? "Glass island" : "Solid island"); }
+            get {
+                if(strip==null || !strip.IsVisible)return Suppressed()?"Island hidden by a full-screen app or visibility rule.":"Island closed.";
+                return (card.Expanded?"Expanded":"Compact")+" island open · "+style.Anchor+
+                    (enabled?"":" · Hides automatically after 8 seconds away.");
+            }
         }
 
         public ShellStyle()
@@ -153,7 +158,7 @@ namespace VantaGlass
             bool matched = MatchApp();
             moveAside = matched && !style.HideInApps;
             return (matched && style.HideInApps) || (SHQueryUserNotificationState(out state) == 0 &&
-                (state == 1 || (style.HideFullscreen && state >= 2 && state <= 4)));
+                (state == 1 || (style.HideFullscreen && state >= 2 && state <= 4 && DateTime.UtcNow>=manualUntil)));
         }
 
         void OpenStrip()
@@ -204,10 +209,11 @@ namespace VantaGlass
             else if (!strip.IsMouseOver && card.Expanded) Collapse();
         }
 
-        public void ToggleIsland()
+        public void ToggleIsland(bool fromEditor=false)
         {
             if (disposed) return;
             if (card != null && card.Expanded) { Collapse(); return; }
+            if(fromEditor)manualUntil=DateTime.UtcNow.AddSeconds(8);
             if (Suppressed()) return;
             if (strip == null) OpenStrip();
             if (!strip.IsVisible) strip.Show();
@@ -227,7 +233,7 @@ namespace VantaGlass
 
         void Collapse()
         {
-            hover.Stop();
+            manualUntil=DateTime.MinValue;hover.Stop();
             if (!enabled) { CloseStrip(); return; }
             if (media != null && !style.Media) { media.Dispose(); media = null; }
             card.Expanded = false;
@@ -483,7 +489,7 @@ namespace VantaGlass
 
         void CloseStrip()
         {
-            tick.Stop();
+            manualUntil=DateTime.MinValue;tick.Stop();
             hover.Stop();
             if (media != null) { media.Dispose(); media = null; }
             var old = strip;

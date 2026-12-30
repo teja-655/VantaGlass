@@ -32,6 +32,7 @@ namespace VantaGlass
         [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr handle);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr handle,uint direction);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr handle);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr handle);
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr handle, ref Point point);
@@ -54,6 +55,26 @@ namespace VantaGlass
             return window != IntPtr.Zero && GetWindowThreadProcessId(window, out owner) != 0 ? owner : 0;
         }
 
+        // A clock is a separate non-activating window, even when live wallpaper
+        // is off. Locating its anchor must never request new Explorer layers.
+        internal static IntPtr IconHost()
+        {
+            var desk=GetShellWindow();
+            uint owner=Owner(desk);
+            if(owner==0)return IntPtr.Zero;
+            if(IsWindowVisible(desk) && Owner(FindWindowEx(desk,IntPtr.Zero,"SHELLDLL_DefView",null))==owner)
+                return desk;
+            IntPtr previous=IntPtr.Zero;
+            for(int n=0;n<64;n++){
+                var worker=FindWindowEx(IntPtr.Zero,previous,"WorkerW",null);
+                if(worker==IntPtr.Zero || worker==previous)break;
+                previous=worker;
+                if(Owner(worker)==owner && IsWindowVisible(worker) &&
+                   Owner(FindWindowEx(worker,IntPtr.Zero,"SHELLDLL_DefView",null))==owner)return worker;
+            }
+            return IntPtr.Zero;
+        }
+
         public static WallpaperNative Locate(ref IntPtr requestedShell)
         {
             IntPtr desk = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null);
@@ -65,13 +86,13 @@ namespace VantaGlass
             // Bounded, one-time request to Explorer to separate its wallpaper and icon
             // layers. Never hide WorkerW, patch Explorer, or change the Windows wallpaper.
             // A sign-in before Explorer is ready must not consume this request.
-            requestedShell = desk;
             UIntPtr ignored;
             const uint abortIfHung = 2, makeLayers = 0x052c;
             if (SendMessageTimeout(desk, makeLayers, new IntPtr(13), IntPtr.Zero,
-                    abortIfHung, 250, out ignored) != IntPtr.Zero)
+                    abortIfHung, 250, out ignored) != IntPtr.Zero && Owner(desk)==owner &&
                 SendMessageTimeout(desk, makeLayers, new IntPtr(13), new IntPtr(1),
-                    abortIfHung, 250, out ignored);
+                    abortIfHung, 250, out ignored) != IntPtr.Zero)
+                requestedShell = desk;
             return Inspect(desk, owner);
         }
 
@@ -82,8 +103,8 @@ namespace VantaGlass
             if (Owner(view) == owner)
             {
                 // Recent Windows 11 builds keep the icons and wallpaper as siblings.
-                IntPtr background = FindWindowEx(desk, IntPtr.Zero, "WorkerW", null);
-                if (Owner(background) == owner && IsWindowVisible(background) &&
+                IntPtr background = BackingWorker(desk, IntPtr.Zero, owner);
+                if (background != IntPtr.Zero && Below(view,background) &&
                     ((GetStyle(desk, -20) & 0x00200000) != 0 || (GetStyle(view, -20) & 0x00080000) != 0))
                     return new WallpaperNative(desk, view, background, owner, true);
             }
@@ -99,12 +120,38 @@ namespace VantaGlass
                 if (Owner(worker) != owner || !IsWindowVisible(worker)) continue;
                 IntPtr classicView = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
                 if (Owner(classicView) != owner) continue;
-                IntPtr next = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null);
-                if (Owner(next) == owner && IsWindowVisible(next) &&
-                    FindWindowEx(next, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero)
+                IntPtr next = BackingWorker(IntPtr.Zero, worker, owner);
+                if (next != IntPtr.Zero)
                     return new WallpaperNative(desk, classicView, next, owner, false);
             }
             return null;
+        }
+
+        // Transitional shell layouts can contain hidden WorkerW siblings. Never
+        // choose another app's window or a second icon host as the parent.
+        static IntPtr BackingWorker(IntPtr root, IntPtr previous, uint owner)
+        {
+            for(int n=0;n<32;n++){
+                IntPtr candidate=FindWindowEx(root,previous,"WorkerW",null);
+                if(candidate==IntPtr.Zero || candidate==previous)break;
+                previous=candidate;
+                if(Owner(candidate)!=owner || !IsWindowVisible(candidate))continue;
+                if(FindWindowEx(candidate,IntPtr.Zero,"SHELLDLL_DefView",null)!=IntPtr.Zero)return IntPtr.Zero;
+                return candidate;
+            }
+            return IntPtr.Zero;
+        }
+
+        static bool Below(IntPtr top,IntPtr lower)
+        {
+            // Bounded walk, permitting several monitor surfaces between these siblings.
+            for(int i=0;i<64 && top!=IntPtr.Zero;i++){
+                var next=GetWindow(top,2); // GW_HWNDNEXT
+                if(next==lower)return true;
+                if(next==top)break;
+                top=next;
+            }
+            return false;
         }
 
         public bool Valid
@@ -114,9 +161,9 @@ namespace VantaGlass
                 return Owner(shell) == pid && Owner(GetShellWindow()) == pid &&
                     Owner(backdrop) == pid && Owner(icons) == pid &&
                     IsWindowVisible(parent) && IsWindowVisible(backdrop) &&
-                    (raised ? GetParent(icons) == parent && GetParent(backdrop) == parent
-                            : GetParent(icons) != parent &&
-                              FindWindowEx(parent, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero);
+                    (raised ? GetParent(icons) == parent && GetParent(backdrop) == parent && Below(icons,backdrop)
+                            : Owner(GetParent(icons)) == pid && GetParent(icons) != parent &&
+                              BackingWorker(IntPtr.Zero,GetParent(icons),pid)==parent);
             }
         }
 
@@ -142,6 +189,12 @@ namespace VantaGlass
             return IntPtr.Zero;
         }
 
+        internal static bool Fits(int x,int y,int width,int height,int parentWidth,int parentHeight)
+        {
+            return x>=-1 && y>=-1 && width>0 && height>0 && parentWidth>0 && parentHeight>0 &&
+                (long)x+width<=(long)parentWidth+1 && (long)y+height<=(long)parentHeight+1;
+        }
+
         public bool Present(IntPtr child,int monitorIndex=0)
         {
             if (!Valid || child == IntPtr.Zero || GetParent(child) != parent) return false;
@@ -152,25 +205,42 @@ namespace VantaGlass
             var origin = new Point { X = area.Left, Y = area.Top };
             Rect bounds;
             if (!ScreenToClient(parent, ref origin) || !GetClientRect(parent, out bounds) ||
-                origin.X < 0 || origin.Y < 0 || area.Width <= 0 || area.Height <= 0 ||
-                origin.X + area.Width > bounds.Right + 1 || origin.Y + area.Height > bounds.Bottom + 1)
-                return false;
+                !Fits(origin.X,origin.Y,area.Width,area.Height,bounds.Right,bounds.Bottom))return false;
+            Rect current;
+            if(IsWindowVisible(child) && GetWindowRect(child,out current) &&
+               Math.Abs((long)current.Left-area.Left)<=1 && Math.Abs((long)current.Top-area.Top)<=1 &&
+               Math.Abs((long)current.Right-area.Right)<=1 && Math.Abs((long)current.Bottom-area.Bottom)<=1 &&
+               (!raised || (Below(icons,child) && Below(child,backdrop))))return true;
             const uint showWithoutActivation = 0x0040 | 0x0010 | 0x0200;
             return SetWindowPos(child, raised ? icons : IntPtr.Zero, origin.X, origin.Y,
                 area.Width, area.Height, showWithoutActivation);
         }
 
+        internal bool ViewingDesktop()
+        {
+            IntPtr foreground = GetForegroundWindow();
+            return foreground == GetDesktopWindow() || foreground == shell || foreground == parent ||
+                   foreground == icons || foreground == GetParent(icons) || foreground == backdrop;
+        }
+
         public bool Covered(int monitorIndex=0)
         {
             IntPtr foreground = GetForegroundWindow();
-            if (foreground == IntPtr.Zero || foreground == GetDesktopWindow() || foreground == shell ||
-                foreground == parent || foreground == GetParent(icons) || foreground == backdrop ||
+            if (foreground == IntPtr.Zero || ViewingDesktop() ||
                 IsIconic(foreground) || !IsWindowVisible(foreground)) return false;
             var screens=Screen.AllScreens;
             var monitor = monitorIndex>=0 && monitorIndex<screens.Length ? screens[monitorIndex] : Screen.PrimaryScreen;
             Rect box;
             if (monitor == null || !GetWindowRect(foreground, out box)) return false;
-            var work = monitor.WorkingArea;
+            if(monitorIndex==-1){
+                foreach(var s in screens)if(!Covers(box,s.WorkingArea))return false;
+                return true;
+            }
+            return Covers(box,monitor.WorkingArea);
+        }
+
+        static bool Covers(Rect box,System.Drawing.Rectangle work)
+        {
             const int tolerance = 3;
             return box.Left <= work.Left + tolerance && box.Top <= work.Top + tolerance &&
                    box.Right >= work.Right - tolerance && box.Bottom >= work.Bottom - tolerance;
