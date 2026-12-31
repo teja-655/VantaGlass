@@ -34,9 +34,9 @@ namespace VantaGlass
         internal static readonly string[] Anchors = { "Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right" };
         internal static readonly string[] WheelDefault = { "apps", "day", "focus", "pause", "standby", "night", "videos", "files", "studio" };
         internal static readonly string[] QuickDefault = { "apps", "focus", "wheel", "studio" };
-        internal static readonly string[] Commands = WheelDefault.Concat(new[] { "display", "sound", "bluetooth", "network", "power", "island", "wheel" }).ToArray();
+        internal static readonly string[] Commands = WheelDefault.Concat(new[] { "display", "sound", "bluetooth", "network", "power", "island", "wheel", "dashboard" }).ToArray();
         internal static readonly string[] Captions = { "Apps", "Day", "Focus", "Pause", "Standby", "Night", "Videos", "Files",
-            "Studio", "Display", "Sound", "Bluetooth", "Network", "Power", "Island", "Wheel" };
+            "Studio", "Display", "Sound", "Bluetooth", "Network", "Power", "Island", "Wheel", "Dashboard" };
 
         public string Shape = "Pill", Anchor = "Top center", Accent = "Scene", Glow = "Steady", Motif = "Wave";
         public int Scale = 100, X, Y, Opacity = 88, Period = 6, HoverDelay = 200, CloseDelay = 450;

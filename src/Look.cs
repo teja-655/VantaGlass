@@ -79,7 +79,7 @@ namespace VantaGlass
         }
         void LoadLook()
         {
-            var dialog=new OpenFileDialog{Title="Choose a VantaGlass look",Filter=LookFilter,InitialDirectory=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"looks")};
+            var dialog=new OpenFileDialog{Title="Choose a VantaGlass look",Filter=LookFilter,InitialDirectory=BundledScenes.Looks};
             if(dialog.ShowDialog(win)!=true)return;
             if(new FileInfo(dialog.FileName).Length>4096)throw new InvalidDataException("Look files must be under 4 KB.");
             var look=Look.Decode(File.ReadAllText(dialog.FileName));

@@ -13,6 +13,7 @@ namespace VantaGlass
         internal static int Run(bool render)
         {
             int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run()+WindowsChecks.Run()+FolderChecks.Run()+SurfaceChecks.Run()+DashboardChecks.Run()+DesktopChecks.Run();
+            count+=DesktopPackTests.Run()+WindowsFinishTests.Run()+CommandDeckChecks.Run(render)+WebSceneTests.Run()+MaterialChecks.Run();
             var options=new Options();
             if(Options.Faces.Length!=6 || options.Scale!=1.5)throw new InvalidOperationException("Clock preset defaults");
             if(DirectWallpaper.Parse("http://invalid.local/file.mp4")!=null || DirectWallpaper.Parse("https://localhost/clip.mp4")!=null ||
@@ -47,7 +48,7 @@ namespace VantaGlass
             if(!rejected)throw new InvalidDataException("External scene was accepted by the look importer.");
             count+=3;
             foreach(var file in new[]{"Crimson Hours","Quiet Glass","Midnight Glass"}){
-                var look=Look.Decode(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"looks",file+".vglass")));
+                var look=Look.Decode(File.ReadAllText(Path.Combine(BundledScenes.Looks,file+".vglass")));
                 if(look.Still!=(file=="Quiet Glass") || !look.Clock)throw new InvalidDataException("Unexpected look defaults.");
                 count++;
             }
@@ -81,6 +82,14 @@ namespace VantaGlass
                     using(var file=File.Create(Path.Combine(folder,files[i]+".png"))) png.Save(file);
                 }
                 count++;
+            }
+            if(render){
+                OpenWindowsFinishes();
+                view.Measure(new Size(1124,734));view.Arrange(new Rect(0,0,1124,734));view.UpdateLayout();
+                var image=new RenderTargetBitmap(1124,734,96,96,PixelFormats.Pbgra32);
+                image.Render(view);
+                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
+                using(var output=File.Create(Path.Combine(folder,"finishes.png")))encoder.Save(output);
             }
             if(Parse("07:00")!=420 || Parse("20:00")!=1200)throw new InvalidOperationException("Schedule parser");
             SetTimer(false);

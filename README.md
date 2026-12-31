@@ -1,30 +1,40 @@
-# VantaGlass 2.3.0
+# VantaGlass 2.4.0
 
-Build a day and night desktop on Windows 11 x64. Pair a large clock with a moving wallpaper, keep your apps in one launcher and adjust the Windows taskbar and Start menu.
+**[Download VantaGlass for Windows 11 x64](https://github.com/teja-655/VantaGlass/releases/download/v2.4.0/VantaGlass-2.4.0-win-x64.exe)** · [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.4.0/VantaGlass-2.4.0-win-x64.exe.sha256) · [Portable ZIP and all files](https://github.com/teja-655/VantaGlass/releases/tag/v2.4.0)
 
-**[Download the Windows ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.3.0/VantaGlass-2.3.0-win-x64.zip)** · [SHA-256 checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.3.0/VantaGlass-2.3.0-win-x64.zip.sha256) · [Release page](https://github.com/teja-655/VantaGlass/releases/tag/v2.3.0)
+A Windows desktop with its own live wallpapers, clock, island and customizable dashboard. **One EXE runs the desktop.** No Lite Wallpaper, Rainmeter, administrator setup or account is required. The EXE is unsigned. Windows 11 x64, .NET Framework 4.8 and working Windows media playback are required. Browser wallpapers also use the Windows WebView2 runtime.
 
-[Full guide](docs/GUIDE.md) · [Windows controls](docs/WINDOWS.md) · [Test report](docs/TEST-REPORT.md) · [Control checks](docs/control-checks.md) · [All 18 editors](#explore-all-18-editors) · [Edit the source](docs/GUIDE.md#edit-the-source)
+![VantaGlass showing Crimson Eclipse with daytime and nighttime playback shortcuts](docs/setup.png)
 
-[Shell styles](docs/STYLES.md) · [Comparison with Lite Wallpaper](docs/COMPARISON.md)
+[Quick start and transfer](docs/DESKTOP.md) · [Full guide](docs/GUIDE.md) · [Windows controls](docs/WINDOWS.md) · [All editors](#explore-all-18-editors) · [Test report](docs/TEST-REPORT.md) · [Comparison and limits](docs/COMPARISON.md)
 
-## Choose the right desktop
+## Start in three steps
 
-**Want the real Lite Wallpaper taskbar and Start menu?** Open **Desktop setup**. Choose **Get Lite Wallpaper** on a new PC or **Refresh** if the official app is already running. Select **Clear both → Apply in Lite** for Clear and Crystal, or **Midnight Glass** for Smooth and Bento. Use **Undo Lite** to restore the last pair. [Setup, compatibility and recovery](docs/DESKTOP.md).
+1. Put the EXE in a permanent folder and open it. For an upgrade, choose **Exit and restore** from the old tray icon first. Quit any other active live wallpaper player.
+2. Choose **Start desktop** to follow local time or **Play** on a scene to use it immediately. The two 1080p videos and a still are included. Minimize the studio to see your desktop.
+3. Turn on **Start at sign-in** if you want it to resume after login. Use **Stop desktop** to pause the suite, or **Exit and restore** in the tray to close it. Changes saved to Windows have separate undo controls.
 
-![Choosing the desktop engine and editing native styles](docs/setup.png)
+## New in 2.4
 
-This is an optional connection to [Lite Wallpaper by HM-dev3](https://github.com/HM-dev3/lite-wallpaper). It requires the separate app, installed in the default location. Open its full editor for the original island, wallpapers, widgets and other Lite features. VantaGlass does not include or rebrand Lite’s binaries. The two standalone players differ.
+### A dashboard you can rearrange
 
-**Want VantaGlass on its own?** Choose **VantaGlass wallpapers**, then click a live scene. Use **Browse** to inspect scenes before applying them. The extra dock, remote and decorative frames start off. Avoid running two wallpaper players or two taskbar managers.
+Open **Dashboard** at the top of the studio or from the tray. Use the pencil to pick five tools, set the size, choose an accent and place the panel. Jump between wallpapers, control compatible Windows media, start a focus session and open pinned apps. The panel dismisses when you click away.
 
-## What's new in 2.3
+![Dashboard with wallpaper, focus, media and app actions](docs/dashboard.png) ![Shortcut and appearance editor](docs/dashboard-edit.png)
 
-- A first-launch setup page with six Lite taskbar materials, six Start materials, matching pairs, sliders, live attachment status and last-pair undo.
-- One-click wallpaper selection, background preparation, poster fallback during video startup and recovery when Explorer takes time to initialize.
-- Clock placement above the desktop icon host, resynchronization after Show Desktop and clock edits without restarting unrelated widgets.
-- An updated island with a Cinema preset, media artwork, supported seeking, and shortcut, desktop and settings groups.
-- Optional **Quick controls** in Dock & launcher. Open a small temporary media remote or pin it deliberately. It does not replace the taskbar.
+### Browser wallpapers
+
+Open **Desktop setup → Browser wallpaper**. Solar drift, Polar veil and Violet hour animate offline. Choose one, select **Add to library**, then click its gallery tile. You can also preview a trusted public HTTPS page. Web scenes use a muted private browser. A page that needs another domain, login, redirects or embedded frames may fail. Direct downloads of videos and images are under **Wallpapers → From URL**.
+
+### Move your desktop
+
+**Export desktop** combines two scheduled scenes, visual settings, clock, island and playback preferences in a `.vglasspack`. Custom local media requires confirmation. Choose **Import desktop** on the other computer. Browser URLs and Windows settings stay local. [See what transfers](docs/DESKTOP.md).
+
+### Windows finishes
+
+**Taskbar & Start → Colors & glass** offers six combinations of Windows appearance preferences. **Match scene** recommends one from the selected wallpaper. Review it for 30 seconds or apply it permanently. Under **Taskbar**, test Clear, Frost or Tint for 20 seconds. Windows ultimately controls the surface. Full taskbar transparency and replacement Start menu templates are not guaranteed.
+
+![Windows finishes with scene matching](docs/finishes.png)
 
 ## Windows and desktop tools
 
@@ -32,7 +42,7 @@ This is an optional connection to [Lite Wallpaper by HM-dev3](https://github.com
 
 ![Shell styles preview with a taskbar frame and matching Start frame](docs/styles.png)
 
-**Folder rotation** watches a local folder for wallpapers and can include subfolders. **Widgets** now includes a three-zone meeting planner, five starter packs and per-widget rules for local hours and power source.
+**Folder rotation** watches a local folder for wallpapers and can include subfolders. **Widgets** includes a three-zone meeting planner, five starter packs and per-widget rules for local hours and power source.
 
 **Taskbar & Start** offers 15 Windows preferences, including a smaller taskbar on supported builds. The editor works with the VantaGlass desktop off. Choose a change and try the 30-second preview. Let the countdown expire to go back, or use **Apply** to keep your choices. Saved Windows changes can persist after you exit. Use **Undo** on the same page to reverse them. [See the supported settings and limits](docs/WINDOWS.md).
 
@@ -40,14 +50,9 @@ This is an optional connection to [Lite Wallpaper by HM-dev3](https://github.com
 
 ![Taskbar and Start editor with controls for Windows](docs/windows.png)
 
-## Start here
+## Customize the clock
 
-1. Download **VantaGlass-2.3.0-win-x64.zip** and its checksum. The app is portable and unsigned. Windows may display a publisher warning. [Check the download](docs/GUIDE.md#download-and-check-the-app) before opening it.
-2. Right-click the ZIP, choose **Extract All**, and open **VantaGlass.exe**. Keep the media and looks folders beside it. Move the extracted folder to a permanent location before enabling sign-in.
-3. Choose one engine on **Desktop setup**. The following controls apply to the standalone VantaGlass desktop. Open **Glass clock → Edit full screen**. Try Day and Night, drag the time and use the wheel or the + and − buttons to resize it. Save the layout, or press Esc to discard changes.
-4. **Clock only** places the clock over your existing wallpaper. **Start desktop** runs the desktop tools together. To keep a separate wallpaper player, turn off **Settings → Wallpaper player** first or accept the tools-only prompt. Avoid running two taskbar or cursor managers together.
-5. Minimize the studio to see the result. Click the desktop clock for the calendar, drag to reposition it or right-click it to reopen settings. Close the studio while an effect runs to keep its tray icon.
-6. Use **Stop desktop** to stop the suite. If Clock only was enabled independently, switch it off on the clock page. **Exit and restore** in the tray ends the session and releases temporary effects.
+In **Glass clock → Edit full screen**, try day and night, drag the time and use the wheel or the zoom buttons. Save the layout or press Esc to discard changes. Click the desktop clock to open its calendar. **Clock only** lets you keep your existing wallpaper.
 
 ![Choose a large clock and customize day and night independently](docs/clock.png)
 
@@ -61,7 +66,7 @@ Use **Save look** to make a .vglass file. Version 2 includes clock faces, sizes,
 
 | Editor | What to try |
 | --- | --- |
-| [Desktop setup](docs/setup.png) | Connect a separately installed Lite engine or choose standalone playback. [Setup guide](docs/DESKTOP.md). |
+| [Desktop setup](docs/setup.png) | Start a scene, check the schedule and transfer a desktop. [Setup guide](docs/DESKTOP.md). |
 | [Wallpapers](docs/studio.png) | Drag several local files into Studio, use Import, or enter a direct HTTPS media URL. Filter, search, favorite, pin, reorder and preview scenes. Removing an import removes its link only. |
 | [Display & audio](docs/display.png) | Choose Fill, Fit, Stretch or Center. Rotate, adjust speed from 0.1× to 4× and set brightness, contrast, saturation, hue and sharpness. Set wallpaper volume and auto-mute. Create a 720p or 1080p H.264 copy of a selected video. |
 | [Playlists](docs/playlist.png) | Watch a local folder, order scenes in a playlist, match the Windows app theme or follow the day and night schedule. Set a rotation interval and shuffle. |
@@ -94,7 +99,7 @@ Enable global shortcuts in Settings. Hold **Ctrl + Alt** and press a key below w
 | P | Play or pause | M | Mute |
 | Left or Right | Previous or next scene | A | App library |
 | F | Focus board | V | Studio |
-| L | Decorative standby | Win + L by itself | Secure Windows lock |
+| L | Decorative standby | D | Dashboard |
 
 **Standby is a visual display. Use Win + L for actual security.** The Windows lock image is a still and may be restricted by your edition or policy. The latest image stays after exiting. You can change it under Windows Settings → Personalization → Lock screen.
 
@@ -113,20 +118,24 @@ Local settings and widget content are readable files in **%LOCALAPPDATA%\VantaGl
 
 The optional weather widget sends a user-entered city to [Open-Meteo](https://open-meteo.com/) and uses the resulting coordinates for a forecast. Review the [provider terms](https://open-meteo.com/en/terms) before enabling it. Direct web imports contact the displayed HTTPS host after you click Download. Use media you have permission to use. A website link, redirect, login page or unsupported format may be refused. Files imported from disk remain in their original locations.
 
-To revert a native Lite pair, use **Desktop setup → Undo Lite** while its runtime is running. Lite stays installed and keeps its own settings. Before removal, use **Stop styles** in Shell styles. Turn off sign-in, pointer startup and lock-picture sync. Restore your Windows pointer scheme and use **Taskbar & Start → Undo** for Windows changes you want to reverse. Choose **Exit and restore** before removing the extracted folder. Keep your preferences and original media if you might use them again. [Read the cleanup and recovery steps](docs/GUIDE.md#restore-windows-or-remove-vantaglass).
+Web scenes store the address and a local preview in the current Windows profile. A saved site can connect whenever selected. Never use private links or credentials. Desktop packs can contain complete original media and metadata. Share only what you have permission to distribute.
+
+Before removal, use **Stop styles** in Shell styles. Turn off sign-in, pointer startup and lock-picture sync. Restore your Windows pointer scheme and use **Taskbar & Start → Undo** for Windows changes you want to reverse. Choose **Exit and restore** before removing the EXE or extracted folder. Keep your preferences and original media if you might use them again. [Read the cleanup and recovery steps](docs/GUIDE.md#restore-windows-or-remove-vantaglass).
 
 ## Build and verify
 
-On Windows 11 x64, open PowerShell at the root of a source checkout. The build uses the installed .NET Framework compiler and Windows metadata.
+On Windows 11 x64, open PowerShell at the root of a source checkout. The build uses the installed .NET Framework compiler and Windows metadata. The first build fetches a pinned Microsoft WebView2 SDK from NuGet and checks its SHA-256. The loader and interop library are embedded with the Microsoft notice. Find the notice in Browser wallpaper → SDK license.
 
 ~~~powershell
 .\build.ps1 -Test
-.\build\2.3.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
-.\build\2.3.0\VantaGlass\VantaGlass.exe --test-videos | Out-Host
-.\build\2.3.0\VantaGlass\VantaGlass.exe --test-effects | Out-Host
+.\build\2.4.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
+.\build\2.4.0\VantaGlass\VantaGlass.exe --test-videos | Out-Host
+.\build\2.4.0\VantaGlass\VantaGlass.exe --test-effects | Out-Host
+.\build\VantaGlass-2.4.0-win-x64.exe --test-standalone | Out-Host
+.\build\VantaGlass-2.4.0-win-x64.exe --test-web | Out-Host
 .\build.ps1 -Preview -Package
 ~~~
 
-The tests use temporary files, synthetic data, private cursor handles and offscreen WPF layouts. The optional media checks use the local Windows decoder, thumbnail extractor and transcoder. A restricted session may prevent media access. The package command writes a portable ZIP and SHA-256 file in **build**.
+The tests use temporary files, synthetic data, private cursor handles and offscreen WPF layouts. The optional media checks use the local Windows decoder, thumbnail extractor and transcoder. A restricted session may prevent media access. The package command writes a single EXE, a portable ZIP and both SHA-256 files in **build**.
 
-See the [source](https://github.com/teja-655/VantaGlass/tree/v2.3.0/src), [test suite](https://github.com/teja-655/VantaGlass/tree/v2.3.0/tests), [frame renderer and artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.3.0/artwork/README.md) and [release workflow](https://github.com/teja-655/VantaGlass/blob/v2.3.0/.github/workflows/release.yml). The project is an independent C# and WPF implementation developed with AI assistance. The studio screenshots use demonstration data. [MIT](LICENSE) covers the code. The [artwork terms](MEDIA.md) apply separately to the original AI-generated illustrations and custom motion renders.
+See the [source](https://github.com/teja-655/VantaGlass/tree/v2.4.0/src), [test suite](https://github.com/teja-655/VantaGlass/tree/v2.4.0/tests), [frame renderer and artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.4.0/artwork/README.md) and [release workflow](https://github.com/teja-655/VantaGlass/blob/v2.4.0/.github/workflows/release.yml). The project is an independent C# and WPF implementation developed with AI assistance. The studio screenshots use demonstration data. [MIT](LICENSE) covers the original project code. The embedded Microsoft WebView2 SDK components carry their own terms. The [artwork terms](MEDIA.md) apply separately to the original AI-generated illustrations and custom motion renders.

@@ -13,8 +13,9 @@ namespace VantaGlass
         readonly IntPtr parent;
         readonly IntPtr icons;
         readonly IntPtr backdrop;
-        readonly bool raised;
+        readonly bool raised, isolated;
         readonly uint pid;
+        internal bool Composited { get; private set; }
 
         WallpaperNative(IntPtr shellWindow, IntPtr iconView, IntPtr worker, uint shellPid, bool layered)
         {
@@ -26,9 +27,24 @@ namespace VantaGlass
             backdrop = worker;
         }
 
+        // The standalone check can use only an invisible window owned by this process.
+        // It never sends a shell request, even if the window closes during the test.
+        WallpaperNative(IntPtr hiddenParent)
+        {
+            pid=GetCurrentProcessId();
+            parent=hiddenParent;
+            isolated=raised=true;
+        }
+        internal static WallpaperNative Preview(IntPtr hiddenParent)
+        {
+            var target=new WallpaperNative(hiddenParent);
+            return target.Valid?target:null;
+        }
+
         [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+        [DllImport("kernel32.dll")] static extern uint GetCurrentProcessId();
         [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr handle);
@@ -75,11 +91,29 @@ namespace VantaGlass
             return IntPtr.Zero;
         }
 
+        // Read only. An inactive desktop need not have a backing WorkerW yet.
+        internal static string Layout()
+        {
+            var desk=GetShellWindow();
+            var owner=Owner(desk);
+            var found=owner==0?null:Inspect(desk,owner);
+            return found==null || !found.Valid?"No active wallpaper surface detected":
+                (found.raised?"Raised Progman":"Classic WorkerW");
+        }
+
         public static WallpaperNative Locate(ref IntPtr requestedShell)
         {
-            IntPtr desk = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null);
+            // The registered shell is authoritative. An unrelated window can use
+            // the same class name, or a stale Progman may survive an Explorer restart.
+            IntPtr desk = GetShellWindow();
             uint owner = Owner(desk);
-            if (owner == 0 || owner != Owner(GetShellWindow())) return null;
+            if (owner == 0) return null;
+            IntPtr candidate=IntPtr.Zero;
+            for(int n=0;n<32;n++){
+                candidate=FindWindowEx(IntPtr.Zero,candidate,"Progman",null);
+                if(candidate==IntPtr.Zero || candidate==desk)break;
+            }
+            if(candidate!=desk)return null;
             var found = Inspect(desk, owner);
             if (found != null || requestedShell == desk) return found;
 
@@ -158,7 +192,8 @@ namespace VantaGlass
         {
             get
             {
-                return Owner(shell) == pid && Owner(GetShellWindow()) == pid &&
+                if(isolated)return Owner(parent)==pid && !IsWindowVisible(parent);
+                return shell == GetShellWindow() && Owner(shell) == pid &&
                     Owner(backdrop) == pid && Owner(icons) == pid &&
                     IsWindowVisible(parent) && IsWindowVisible(backdrop) &&
                     (raised ? GetParent(icons) == parent && GetParent(backdrop) == parent && Below(icons,backdrop)
@@ -167,7 +202,7 @@ namespace VantaGlass
             }
         }
 
-        public HwndSource Create()
+        public HwndSource Create(bool web=false)
         {
             if (!Valid) throw new InvalidOperationException("Desktop changed.");
             var config = new HwndSourceParameters("VantaGlass.Wallpaper", 1, 1)
@@ -175,10 +210,17 @@ namespace VantaGlass
                 ParentWindow = parent,
                 WindowStyle = 0x40000000 | 0x04000000 | 0x02000000, // child, clip siblings and children
                 ExtendedWindowStyle = 0x08000000 | 0x00000004,       // no activation or parent notification
-                AcquireHwndFocusInMenuMode = false
+                AcquireHwndFocusInMenuMode = false,
+                // Declare the composition mode before WPF creates the HwndTarget.
+                // Changing WS_EX_LAYERED after creation cannot switch that target.
+                // WebView2 requires a regular parent HWND for its own renderer.
+                // The WPF pane remains available for its offline fallback poster.
+                UsesPerPixelTransparency = raised && !web
             };
             var source = new HwndSource(config);
             source.AddHook(PreventFocus);
+            Composited=raised && (GetStyle(source.Handle,-20)&0x00080000)!=0 &&
+                source.CompositionTarget.UsesPerPixelOpacity;
             return source;
         }
 
@@ -197,7 +239,13 @@ namespace VantaGlass
 
         public bool Present(IntPtr child,int monitorIndex=0)
         {
-            if (!Valid || child == IntPtr.Zero || GetParent(child) != parent) return false;
+            if (!Valid || child == IntPtr.Zero || GetParent(child) != parent || Owner(child)!=GetCurrentProcessId()) return false;
+            const uint showWithoutActivation = 0x0040 | 0x0010 | 0x0200;
+            if(isolated){
+                Rect client;
+                return GetClientRect(parent,out client) && client.Right>0 && client.Bottom>0 &&
+                    SetWindowPos(child,IntPtr.Zero,0,0,client.Right,client.Bottom,showWithoutActivation);
+            }
             var screens=Screen.AllScreens;
             var monitor = monitorIndex>=0 && monitorIndex<screens.Length ? screens[monitorIndex] : Screen.PrimaryScreen;
             if (monitor == null) return false;
@@ -211,22 +259,27 @@ namespace VantaGlass
                Math.Abs((long)current.Left-area.Left)<=1 && Math.Abs((long)current.Top-area.Top)<=1 &&
                Math.Abs((long)current.Right-area.Right)<=1 && Math.Abs((long)current.Bottom-area.Bottom)<=1 &&
                (!raised || (Below(icons,child) && Below(child,backdrop))))return true;
-            const uint showWithoutActivation = 0x0040 | 0x0010 | 0x0200;
-            return SetWindowPos(child, raised ? icons : IntPtr.Zero, origin.X, origin.Y,
-                area.Width, area.Height, showWithoutActivation);
+            if(!SetWindowPos(child, raised ? icons : IntPtr.Zero, origin.X, origin.Y,
+                area.Width, area.Height, showWithoutActivation))return false;
+            // A successful move can race Explorer recreating its sibling windows.
+            return IsWindowVisible(child) && (!raised || (Below(icons,child) && Below(child,backdrop)));
         }
 
-        internal bool ViewingDesktop()
+        bool ViewingDesktop(IntPtr foreground)
         {
-            IntPtr foreground = GetForegroundWindow();
             return foreground == GetDesktopWindow() || foreground == shell || foreground == parent ||
                    foreground == icons || foreground == GetParent(icons) || foreground == backdrop;
         }
 
-        public bool Covered(int monitorIndex=0)
+        // A notification "busy" response alone does not mean video is hidden.
+        // Require a foreground window covering the actual output. In span mode
+        // a full-screen app on one monitor must not stop all the other monitors.
+        internal bool Covered(int monitorIndex,out bool full)
         {
+            full=false;
+            if(isolated)return false;
             IntPtr foreground = GetForegroundWindow();
-            if (foreground == IntPtr.Zero || ViewingDesktop() ||
+            if (foreground == IntPtr.Zero || ViewingDesktop(foreground) ||
                 IsIconic(foreground) || !IsWindowVisible(foreground)) return false;
             var screens=Screen.AllScreens;
             var monitor = monitorIndex>=0 && monitorIndex<screens.Length ? screens[monitorIndex] : Screen.PrimaryScreen;
@@ -234,8 +287,10 @@ namespace VantaGlass
             if (monitor == null || !GetWindowRect(foreground, out box)) return false;
             if(monitorIndex==-1){
                 foreach(var s in screens)if(!Covers(box,s.WorkingArea))return false;
+                full=Covers(box,SystemInformation.VirtualScreen);
                 return true;
             }
+            full=Covers(box,monitor.Bounds);
             return Covers(box,monitor.WorkingArea);
         }
 

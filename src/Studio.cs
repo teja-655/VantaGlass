@@ -103,6 +103,7 @@ namespace VantaGlass
             Get<StackPanel>("Brand").MouseLeftButtonDown+=delegate{win.DragMove();};
             Get<DockPanel>("TitleBar").MouseLeftButtonDown+=delegate{win.DragMove();};
             var quick=Get<StackPanel>("Quick");
+            quick.Children.Add(Nav("Dashboard","\uE80F",ShowCommandDeck));
             quick.Children.Add(Nav("App library","\uE71D",()=>Command("apps")));
             quick.Children.Add(Nav("Action wheel","\uE91C",()=>Command("wheel")));
             quick.Children.Add(Nav("Standby","\uE708",()=>Command("standby")));
@@ -122,10 +123,10 @@ namespace VantaGlass
         }
         void UpdateStatus()
         {
-            Get<TextBlock>("Status").Text=o.Enabled?(o.Wallpaper?Active.Name:"Widgets on"):o.ClockOnly?"Clock running":LiteOwnsDesktop?"Lite Wallpaper":"Desktop off";
-            string status=o.Enabled?(o.Wallpaper?player.Status:"Player off"):o.ClockOnly?"Independent mode":LiteOwnsDesktop?"External engine":"Preview only";
+            Get<TextBlock>("Status").Text=o.Enabled?(o.Wallpaper?Active.Name:"Widgets on"):o.ClockOnly?"Clock running":deferredStart?"Player paused":"Desktop off";
+            string status=o.Enabled?(o.Wallpaper?player.Status:"Player off"):o.ClockOnly?"Independent mode":deferredStart?"Another player is running":"Ready to start";
             var e=Get<TextBlock>("Engine");e.Text=status;e.ToolTip=status;
-            Get<System.Windows.Shapes.Ellipse>("Dot").Fill=Paint(o.Enabled||LiteOwnsDesktop?"#56E4B8":"#9895A5");
+            Get<System.Windows.Shapes.Ellipse>("Dot").Fill=Paint(o.Enabled?"#56E4B8":"#9895A5");
         }
         void Header(string label,Action action,bool primary=false)
         {Tools.Children.Add(Space(Btn(label,action,primary),9));}
@@ -151,8 +152,8 @@ namespace VantaGlass
                     "Show live readings in a small desktop panel.",
                     "Choose how playback reacts to the foreground app.",
                     "Change Windows directly, even with the desktop off. Preview first or apply and undo later.",
-                    "Try decorative edges. For native transparency, open Desktop setup.",
-                    "Choose Lite for its full desktop or VantaGlass for the standalone wallpaper player."};
+                    "Optional frames add outlines. Windows finishes are in Taskbar & Start.",
+                    "Start desktop follows your schedule. Play either scene to override it until the next switch."};
                 Say(hints[next]);
             }
             page=next;Body.Children.Clear();Tools.Children.Clear();
@@ -162,7 +163,7 @@ namespace VantaGlass
                 nav.Children.Add(item);
             }
             Get<TextBlock>("Heading").Text=pages[page];
-            if(page==0){Header("From URL",ImportLink);Header("+   Import",Import);}
+            if(page==0){Header("Web",OpenWebScenes);Header("From URL",ImportLink);Header("+   Import",Import);}
             if(page==1)Header("Resume schedule",Resume);
             if(page==2){Header("Reset clock",ResetClock);Header("Edit full screen",EditClockLayout);}
             if(page==3)Header("Show island",()=>{if(!test){shell.ToggleIsland(true);Say(shell.Status);}});
@@ -173,8 +174,7 @@ namespace VantaGlass
             if(page==10)Header("Open wheel",()=>Command("wheel"));
             if(page==11)Header("Reset adjustments",ResetAdjustments);
             if(page!=15 && page!=16 && page!=17){
-                if(LiteOwnsDesktop && !o.Enabled)Header("Lite controls",()=>{CheckLite();Navigate(17);});
-                else Header(o.Enabled?"Stop desktop":"Start desktop",ToggleDesktop,!o.Enabled);
+                Header(o.Enabled?"Stop desktop":"Start desktop",ToggleDesktop,!o.Enabled);
             }
             switch(page){
                 case 0: Wallpapers();break;

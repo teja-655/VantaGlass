@@ -44,8 +44,8 @@ namespace VantaGlass
                 player.Reload();foreach(var engine in extras)engine.Reload();Say("Wallpaper surface reloaded.");
             }));
             Section("Windows and shortcuts");
-            Toggle("Start at sign-in","Open in the tray if the desktop was running. Turn this off before moving the app.",!test&&Platform.Login,x=>Platform.Login=x);
-            Toggle("Global shortcuts","Ctrl + Alt with Space for wheel, P for pause, M for mute, Left or Right to change scene, I for island, A for apps, F for focus, V for Studio, L for standby.",o.Keys,x=>o.Keys=x);
+            Toggle("Start at sign-in",!test&&Platform.PreviousLogin?"Another VantaGlass file is registered. Turn this on to use this copy at sign-in.":"Open in the tray if the desktop was running. Turn this off before moving the app.",!test&&Platform.Login,x=>{if(!test)Platform.Login=x;});
+            Toggle("Global shortcuts","Ctrl + Alt with D for Dashboard, Space for wheel, P for pause, M for mute, Left or Right to change scene, I for island, A for apps, F for focus, V for Studio, L for standby.",o.Keys,x=>o.Keys=x);
             Setting("Lock and standby","Select a separate scene and a full-screen clock style.",Btn("Customize",()=>Navigate(9)));
             Section("Your data");
             Setting("Share a look","Save colors, widgets and a built-in scene schedule. Your tasks, files, pins and system settings stay private.",

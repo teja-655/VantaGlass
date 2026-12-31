@@ -23,7 +23,16 @@ namespace VantaGlass
                 }
             }
         }
-        static string Command {get{return "\""+Process.GetCurrentProcess().MainModule.FileName+"\" --tray";}}
+        internal static bool PreviousLogin
+        {
+            get{
+                using(var k=Registry.CurrentUser.OpenSubKey(RunKey)){
+                    string current=k==null?null:k.GetValue("VantaGlass") as string;
+                    return !String.IsNullOrEmpty(current) && !String.Equals(current,Command,StringComparison.OrdinalIgnoreCase);
+                }
+            }
+        }
+        static string Command {get{return "\""+typeof(Program).Assembly.Location+"\" --tray";}}
         internal static async Task SetLockPoster(string file)
         {
             var image=await GetStorageFile(file);
@@ -61,11 +70,16 @@ namespace VantaGlass
         }
         internal static bool OtherWallpaper()
         {
-            foreach(string name in new[]{"LiteWallpaper.Runtime","LiteWallpaper","wallpaper32","wallpaper64","Lively"})
-            {
-                foreach(var p in Process.GetProcessesByName(name)) using(p) {if(p.SessionId==Process.GetCurrentProcess().SessionId)return true;}
+            int session;
+            using(var current=Process.GetCurrentProcess())session=current.SessionId;
+            bool running=false;
+            foreach(string name in new[]{"LiteWallpaper.Runtime","wallpaper32","wallpaper64","Lively"}){
+                foreach(var p in Process.GetProcessesByName(name))using(p){
+                    try{running|=p.SessionId==session;}catch(InvalidOperationException){}
+                }
+                if(running)return true;
             }
-            return false;
+            return running;
         }
     }
 }

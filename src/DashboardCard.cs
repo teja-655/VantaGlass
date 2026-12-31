@@ -23,6 +23,7 @@ namespace VantaGlass
 
         internal void ValidateDashboard()
         {
+            ValidateDeck();
             if(!RemoteColors.Contains(DashboardColor))DashboardColor="Crimson";
             if(!RemotePositions.Contains(DashboardAnchor))DashboardAnchor="Right";
             if(!RemoteSizes.Contains(DashboardSize))DashboardSize="Standard";

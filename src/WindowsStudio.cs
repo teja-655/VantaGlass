@@ -98,6 +98,7 @@ namespace VantaGlass
         }
         void StartWindows(bool apply)
         {
+            if(TryingMaterial){Say("End the taskbar material test before applying Windows settings.");return;}
             if(test || previewActive || shellProblem!="")return;
             var plan=WindowsPlan();
             if(plan.Count==0){Say("Select an option to stage a change.");return;}
@@ -197,7 +198,7 @@ namespace VantaGlass
             art.Children.Add(new Border{Background=Paint("#57100817")});
             bool left=WindowsValue("TaskbarAl")==0,light=WindowsValue("SystemUsesLightTheme")==1;
             string fore=light?"#191720":ink;
-            string tint=light?"#FAF7FC":WindowsValue("ColorPrevalence")==1?"#552438":"#141319";
+            string tint=light?"#FAF7FC":WindowsValue("ColorPrevalence")==1?WindowsAccentSketch():"#141319";
             var preview=Stack();
             string stateTitle=previewActive?"WINDOWS PREVIEW":staged.Count==0?"WINDOWS   /   "+barEdge.ToUpperInvariant():"DRAFT   /   "+staged.Count+(staged.Count==1?" CHANGE":" CHANGES");
             preview.Children.Add(Text(stateTitle,11,"#FFADBA",true));
@@ -291,7 +292,8 @@ namespace VantaGlass
                 shellTab=="Start menu"?Row(WindowsLink("Start settings","personalization-start"),Space(WindowsLink("Folders","personalization-start-places"),7)):
                 (FrameworkElement)WindowsLink("Colors","colors");
             Body.Children.Add(Space(Pair(tabs,links),0,12,0,12));
-            if(shellTab=="Colors & glass")Setting("Transparent taskbar and Start","Use the Lite engine to style Windows directly. Shell styles draws optional borders.",Btn("Desktop setup",()=>Navigate(17),true));
+            if(shellTab=="Colors & glass")WindowsFinishPanel();
+            if(shellTab=="Taskbar")MaterialPanel();
             NativeLayouts();
             if(shellProblem!="")Setting("Recovery",shellProblem,Btn("Retry restore",()=>RestoreWindows(true)));
             if(shellTab=="Start menu" && !hasLayout)
@@ -300,10 +302,8 @@ namespace VantaGlass
                 foreach(var x in ShellOption.All)
                     if((x.Group==ShellOption.Start?"Start menu":x.Group==ShellOption.Colors?"Colors & glass":"Taskbar")==shellTab)WindowsRow(x);
             }
-            if(shellTab=="Taskbar")
-                Setting("Temporary surface effects","Clear, Frost and Tint run with the VantaGlass desktop. Windows can ignore these effects.",Btn("Dock & launcher",()=>Navigate(7)));
             if(shellTab=="Colors & glass")
-                Setting("Windows accent","Choose the actual accent in Windows Settings. The sketch uses a sample color.",WindowsLink("Choose accent","colors"));
+                Setting("Windows accent","Choose the actual accent in Windows Settings. Windows chooses the final intensity.",WindowsLink("Choose accent","colors"));
             if(shellTab=="Start menu")
                 Setting("Customize your apps","Open Start to pin apps and group folders. Use Start settings above to manage Recent.",Btn("VantaGlass library",()=>Command("apps")));
             Section("Current Windows account");

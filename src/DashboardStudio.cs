@@ -119,11 +119,12 @@ namespace VantaGlass
         }
         void DashboardTick()
         {
+            TickCommandDeck();
             // Reuse the studio pulse. No worker, polling timer or player when closed.
             if(remote==null||remoteCard==null||quitting)return;
             if(remoteTransient&&!remote.IsMouseOver&&DateTime.UtcNow>=remoteExpiry){CloseDashboard();return;}
             Rect bounds=DashboardCard.Place(SystemParameters.WorkArea,remoteCard.DesiredSize,o);
-            if(bounds.IsEmpty||standby!=null||(Foreground.Full() && DateTime.UtcNow>=requestedRemoteUntil)){
+            if(deckWindow!=null||bounds.IsEmpty||standby!=null||(Foreground.Full() && DateTime.UtcNow>=requestedRemoteUntil)){
                 if(remote.IsVisible)remote.Hide();
                 return;
             }
@@ -152,6 +153,8 @@ namespace VantaGlass
         void DashboardSettings()
         {
             o.ValidateDashboard();
+            Setting("Dashboard","Play scenes, control media, start focus and open pinned apps. Use the pencil to customize your shortcuts.",
+                Btn("Open dashboard",ShowCommandDeck,true));
             Section("Quick controls");
             var pin=Btn(o.ShowDashboard?"Unpin":"Keep on desktop",delegate{
                 o.ShowDashboard=!o.ShowDashboard;remoteTransient=false;SaveDashboard();

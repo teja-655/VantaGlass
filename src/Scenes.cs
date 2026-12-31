@@ -54,7 +54,7 @@ namespace VantaGlass
             var s=Selection;
             var hero=Banner(s,220);
             hero.Children.Add(Shade());
-            var actions=Row(Btn(LiteOwnsDesktop && s.BuiltIn?"Play in Lite":o.Enabled?"Apply now":"Start with this scene",()=>Choose(s.Id),true));
+            var actions=Row(Btn(o.Enabled?"Apply now":"Start with this scene",()=>Choose(s.Id),true));
             actions.Children.Add(Space(Btn(browseOnly?"Enable click to play":"Browse",()=>{browseOnly=!browseOnly;Navigate(0,true);Say(browseOnly?"Browse only. Select a scene and preview it before applying.":"Click a scene to play it.");}),8));
             if(s.Video){
                 play=Btn("▶   Preview",()=>Preview(s,hero));actions.Children.Add(Space(play,10));
@@ -70,7 +70,7 @@ namespace VantaGlass
             GalleryTools(s);
             var line=Row();
             if(o.Override!="" && o.Until>DateTime.Now.Ticks)line.Children.Add(Btn("Resume schedule",Resume));
-            if(o.Enabled && Active.Video && !o.AlwaysStill)line.Children.Add(Space(Btn(paused?"Play":"Pause",()=>Command("pause")),8));
+            if(o.Enabled && Active.Moving && !o.AlwaysStill)line.Children.Add(Space(Btn(paused?"Play":"Pause",()=>Command("pause")),8));
             line.Children.Add(Space(Btn("Edit schedule",()=>Navigate(1)),8));
             string next=o.Next(DateTime.Now).ToString("HH:mm");
             string label=o.Override!="" && o.Until>DateTime.Now.Ticks?"Manual until "+next:"Auto   /   "+(Active.Id==o.Day?"Day":"Night")+"   /   Next at "+next;

@@ -1,6 +1,6 @@
-# Optional shell frames in VantaGlass 2.3
+# Optional shell frames in VantaGlass 2.4.0
 
-For the native Lite Wallpaper designs, use [Desktop setup](DESKTOP.md). Leave the frames below off to avoid an extra layer.
+**Leave Shell styles off for a single Windows bar with no extra outline.** Use [Colors & glass](WINDOWS.md#colors--glass) for the Windows taskbar and Start finish, or [Explorer taskbar material](WINDOWS.md#taskbar-material) for a 20-second trial of Clear, Frost or Tint on the bar itself. These controls work in VantaGlass without a separate styling utility.
 
 [Desktop guide](GUIDE.md) · [Native Windows controls](WINDOWS.md) · [Feature comparison](COMPARISON.md) · [Test report](TEST-REPORT.md)
 
@@ -15,7 +15,7 @@ Open **Shell styles** to draw a colored edge around the Windows taskbar or the o
 3. Return to the editor. **Showing** identifies surfaces currently tracked. **Placed on** lists surfaces where VantaGlass verified the position and click-through flags of its own frame during this run. Check the visible result too. Windows can draw a panel above the frame.
 4. Adjust the draft during the trial. **Apply styles** saves the current choices and keeps the frames running. **End trial** or letting the 45 seconds expire restores the previously active styles. If styles were off before the trial, they turn off again.
 
-For Windows settings such as a smaller taskbar, left alignment or a larger Start menu, choose **Windows layout**. These settings have a separate [30-second preview and Undo](WINDOWS.md). **Dock & launcher** styles the optional VantaGlass app strip and library.
+For Windows settings such as a smaller taskbar, left alignment or a larger Start menu, choose **Windows layout**. These settings have a separate [30-second preview and Undo](WINDOWS.md). **Dock & launcher** styles the optional VantaGlass app strip and library. For quick controls without a permanent strip, open [Dashboard](GUIDE.md#dashboard) from the studio or tray. Press **Esc** or click away to dismiss it.
 
 In **Start menu**, set **Companion panel** to **Auto** to extend the selected style to a separate phone card next to Start. The companion option defaults to **Off**. It only looks for a neighboring panel inside the Start window. It does not set up a phone, read messages or change which panels Windows opens. Some Windows versions expose only part of the panel, so an edge can be shorter or hidden.
 
@@ -34,7 +34,7 @@ Choosing a new pair resets the visual sliders, including manual placement. Pick 
 
 ## Line up the taskbar
 
-**Auto missed some buttons on the test laptop.** On a horizontal taskbar, **Auto** looks for a continuous row of at least three app-sized controls. A wide Search box, text labels, gaps or an unusual Windows layout can break that row. A button count describes the detected group. It can be smaller than the number of visible icons. **Manual spacing fallback** means the editor is using your manual settings because no usable row was found.
+**Auto can miss some buttons.** On a horizontal taskbar, **Auto** looks for a continuous row of at least three app-sized controls. A wide Search box, text labels, gaps or an unusual Windows layout can break that row. A button count describes the detected group. It can be smaller than the number of visible icons. **Manual spacing fallback** means the editor is using your manual settings because no usable row was found.
 
 For predictable placement, try these steps while the bar is visible.
 
@@ -69,4 +69,4 @@ Under **Color & glow**, choose **Scene** for the active VantaGlass scene accent,
 
 **Reset draft** reloads your saved choices. **Stop styles** removes the frames immediately and keeps them off on the next launch. The tray menu has the same action under **Stop shell styles**. To use the saved design again, choose **Reset draft → Apply styles**.
 
-Closing the studio while frames are running can leave VantaGlass active in the tray. **Exit and restore** removes the frames for the session. Applied styles resume when you next launch VantaGlass unless you stopped them first. To reverse saved Windows layout changes separately, use **Taskbar & Start → Undo**.
+Closing the studio while frames are running can leave VantaGlass active in the tray. **Exit and restore** removes the frames for the session. Applied styles resume when you next launch VantaGlass unless you stopped them first. To reverse saved Windows layout changes separately, use **Taskbar & Start → Undo**. To release a saved bar material, go to **Taskbar & Start → Taskbar → Explorer taskbar material** and select **Windows → Save material**.

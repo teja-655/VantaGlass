@@ -17,6 +17,7 @@ namespace VantaGlass
         readonly NativeStyle shell;
         bool disposed;
         internal string TaskbarStyle {get; private set;}
+        internal bool LastMaterialApplied {get; private set;}
         internal bool PointersActive {get; private set;}
 
         internal Personalization() : this(new NativeStyle()) {}
@@ -26,13 +27,14 @@ namespace VantaGlass
             TaskbarStyle="Windows";
         }
 
-        internal string SetTaskbar(string style,string accent)
+        internal string SetTaskbar(string style,string accent,int strength=-1)
         {
+            LastMaterialApplied=false;
             if(disposed)return "This session has ended.";
             try
             {
                 if(style=="Windows")return RestoreTaskbar();
-                TaskbarAccent next=TaskbarAccent.Create(style,accent);
+                TaskbarAccent next=TaskbarAccent.Create(style,accent,strength);
                 string conflict=shell.Conflict(true);
                 if(conflict!=null)return conflict;
                 if(snapshots.Count!=0)
@@ -51,6 +53,7 @@ namespace VantaGlass
                     saved.After=shell.Read(bar.Key);
                 }
                 if(snapshots.Count==0)return "Windows declined this taskbar effect.";
+                LastMaterialApplied=true;
                 string coverage=snapshots.Count==bars.Count?"":" on "+snapshots.Count+" of "+bars.Count+" taskbars";
                 return style+" requested"+coverage+". Windows 11 may hide or reset this effect.";
             }

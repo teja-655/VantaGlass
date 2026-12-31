@@ -28,8 +28,8 @@ namespace VantaGlass
             DashboardSettings();
             Toggle("VantaGlass dock","Show a separate app strip. Pin apps with the star in the library.",o.ShowDock,v=>o.ShowDock=v);
             Setting("Shape","Choose a single bar or separate groups.",Choice(Options.BarShapes,o.DockShape,v=>o.DockShape=v));
-            Setting("Windows taskbar","Explorer controls the native bar. Windows 11 may ignore or reset these effects. Select Windows to restore.",
-                Choice(new[]{"Windows","Clear","Frost","Tint"},o.Taskbar,v=>o.Taskbar=v));
+            Setting("Windows taskbar","Try a taskbar material or change Windows layout and transparency.",
+                Btn("Taskbar materials",()=>{shellTab="Taskbar";Navigate(15);}));
 
             Section("Dock appearance");
             Setting("Accent","Match the scene or choose a colour.",Swatches(o.DockColor,v=>o.DockColor=v));

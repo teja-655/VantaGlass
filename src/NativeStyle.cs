@@ -24,18 +24,20 @@ namespace VantaGlass
             return rgb;
         }
 
-        internal static TaskbarAccent Create(string style,string accent)
+        internal static TaskbarAccent Create(string style,string accent,int strength=-1)
         {
             const uint Transparent=2, Acrylic=4, UseColor=2;
+            if(strength < -1 || strength>100)throw new ArgumentOutOfRangeException("strength");
+            uint alpha=(uint)Math.Max(1,(strength*255+50)/100)<<24;
             switch(style)
             {
                 case "Clear": return new TaskbarAccent { State=Transparent,Flags=UseColor };
-                case "Frost": return new TaskbarAccent { State=Acrylic,Flags=UseColor,Color=0x85181110 };
+                case "Frost": return new TaskbarAccent { State=Acrylic,Flags=UseColor,Color=(strength<0?0x85000000:alpha)|0x181110 };
                 case "Tint":
                     uint rgb=Parse(accent);
                     // Darken the selected color for light taskbar labels. Win32 uses AABBGGRR.
                     uint r=8+(rgb>>16)/3, g=8+((rgb>>8)&255)/3, b=12+(rgb&255)/3;
-                    return new TaskbarAccent { State=Transparent,Flags=UseColor,Color=0xCD000000|(b<<16)|(g<<8)|r };
+                    return new TaskbarAccent { State=Transparent,Flags=UseColor,Color=(strength<0?0xCD000000:alpha)|(b<<16)|(g<<8)|r };
                 default: throw new ArgumentException("Choose Windows, Clear, Frost or Tint.");
             }
         }

@@ -1,193 +1,199 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Map=System.Collections.Generic.Dictionary<string,object>;
+using Microsoft.Win32;
 
 namespace VantaGlass
 {
     internal sealed partial class Studio
     {
-        bool simulateNewInstall;
-        bool liteChecked,litePresent,liteLive,liteBusy;
-        string liteMessage="",liteBar="Clear",liteMenu="Crystal",liteSize="Standard";
-        Map existingBar,existingMenu;
-        int barAlpha,menuAlpha,barRound,menuRound=20,rim=35;
-        bool editBar=true;
-        bool LiteOwnsDesktop {get{return !test && liteLive && !(o.Enabled && o.Wallpaper);}}
-
-        void LoadAppearance(Map a,Map b)
+        bool packBusy,deferredStart;
+        TextBlock homeState;
+        const string PackFilter="VantaGlass desktop|*.vglasspack";
+        void HoldForPlayer()
         {
-            existingBar=a;existingMenu=b;
-            liteBar=LiteDesktop.Label(a,true);liteMenu=LiteDesktop.Label(b,false);
-            barAlpha=LiteDesktop.Number(a,"opacity",0,100);menuAlpha=LiteDesktop.Number(b,"opacity",0,100);
-            barRound=LiteDesktop.Number(a,"corner_radius",0,24);menuRound=LiteDesktop.Number(b,"corner_radius",20,28);
-            rim=LiteDesktop.Number(a,"rim_intensity",35,100);
-            liteSize=LiteDesktop.Sizes.FirstOrDefault(s=>s.ToLowerInvariant()==LiteDesktop.Field(b,"size"))??"Standard";
+            deferredStart=o.Enabled && o.Wallpaper;
+            if(deferredStart)o.Enabled=false;
         }
-        void CheckLite()
+        void SaveSession()
         {
-            if(test || liteBusy)return;
-            liteChecked=true;liteLive=false;litePresent=LiteDesktop.Installed;
-            existingBar=existingMenu=null;
-            if(!litePresent){liteMessage="Standalone mode   ·   Lite Wallpaper 4 not detected in its default folder";return;}
-            liteLive=LiteDesktop.Running;
-            liteMessage=liteLive?"Lite Wallpaper is running   ·   Refresh to read its live status":"Lite Wallpaper installed   ·   Open Lite and apply a wallpaper first";
-            try{LoadAppearance(LiteDesktop.Read(true),LiteDesktop.Read(false));}
-            catch(Exception e){liteMessage=e.Message;}
+            bool running=o.Enabled;
+            try{
+                if(deferredStart && o.Wallpaper)o.Enabled=true;
+                Store.Save(o);
+            }finally{o.Enabled=running;}
         }
-        async void UseLite(Func<string> work,string message)
+        void UpdateHome()
         {
-            if(test||liteBusy)return;
-            liteBusy=true;liteMessage=message;
-            if(page==17)Navigate(17,true);
-            Say(message);
-            string result;
-            try{result=await Task.Run(work);}
-            catch(Exception e){result=e.Message;}
-            liteBusy=false;
-            if(quitting)return;
-            CheckLite();liteMessage=result;
-            if(page==17)Navigate(17,true);
-            Say(result);
+            if(homeState==null || page!=17)return;
+            string state=packBusy?"Transferring your desktop…":
+                deferredStart?"Another player is active. Exit it before starting this desktop.":
+                !o.Enabled?"Ready to start":!o.Wallpaper?"Clock and tools only":player.Status;
+            if(homeState.Text!=state)homeState.Text=state;
         }
-        void RefreshLite()
+        void StartHome()
         {
-            if(test||liteBusy)return;
-            CheckLite();
-            if(liteLive)UseLite(LiteDesktop.Status,"Reading live taskbar and Start status…");
-            else Navigate(17,true);
-        }
-        bool SingleDesktop()
-        {
-            if(test || liteBusy)return false;
-            if(o.Enabled || o.ClockOnly || o.RunEdges || TryingEdges || style.PointersActive || remote!=null){
-                if(MessageBox.Show(win,"Turn off VantaGlass desktop layers and release its pointer effects before using Lite? Your designs stay saved. Applied Windows preferences stay in place.",
-                    "Keep one desktop",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
-                if(o.RunEdges || TryingEdges)StopEdges();
-                if(style.PointersActive){Say(style.SetPointers(null));currentPointer="";}
-                o.Enabled=o.ClockOnly=false;CloseDashboard();Change();
+            if(test||packBusy)return;
+            if(o.Enabled && o.Wallpaper){ToggleDesktop();return;}
+            if(Platform.OtherWallpaper()){
+                Say("Another player is running. Exit it before starting VantaGlass. You can preview the scene here.");
+                MessageBox.Show(win,"Close the other wallpaper player from its tray menu, then select Start desktop again. Your current desktop has not changed.",
+                    "Another wallpaper is running",MessageBoxButton.OK,MessageBoxImage.Information);
+                return;
             }
-            return true;
-        }
-        void OpenLite()
-        {
-            if(!SingleDesktop())return;
-            LiteDesktop.Open();
-            Say("Use Lite for its full gallery, island, clocks, widgets and native Windows styles. Refresh here after applying a wallpaper.");
-        }
-        void PlayLite(Scene scene)
-        {
-            if(!SingleDesktop())return;
-            if(MessageBox.Show(win,"Use "+scene.Name+" in Lite Wallpaper? This replaces the current Lite wallpaper selection. Your original files stay in place.",
-                "Change Lite wallpaper",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-            UseLite(delegate{LiteDesktop.SetScene(scene);return "Lite accepted "+scene.Name+". Check the desktop and reopen Lite for schedules.";},
-                "Sending "+scene.Name+" to Lite Wallpaper…");
-        }
-        void CommitAppearance(bool undo)
-        {
-            if(test || liteBusy || !liteLive)return;
-            var before=existingBar;var start=existingMenu;
-            if(before==null || start==null){RefreshLite();return;}
-            if(!SingleDesktop())return;
-            if(undo){
-                UseLite(delegate{LiteDesktop.Undo();return "Restored the last saved Lite pair.  "+LiteDesktop.Status();},"Restoring the previous Lite designs…");return;
+            var scene=Active;
+            if(!scene.Available){Say("The scheduled file is missing. Select an available scene or edit the schedule.");return;}
+            if(scene.Moving && o.AlwaysStill){
+                if(MessageBox.Show(win,"Turn off Still images only for live playback?","Start desktop",
+                    MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+                o.AlwaysStill=false;
             }
-            var a=LiteDesktop.Edit(before,true,liteBar,barAlpha,barRound,rim,liteSize);
-            var b=LiteDesktop.Edit(start,false,liteMenu,menuAlpha,menuRound,rim,liteSize);
-            UseLite(delegate{
-                LiteDesktop.Apply(before,start,a,b);
-                try{return "Saved and read back.  "+LiteDesktop.Status();}
-                catch{return "Saved in Lite. Refresh to check attachment to Windows.";}
-            },"Applying the pair through Lite Wallpaper…");
+            paused=false;deferredStart=false;
+            o.Wallpaper=o.Enabled=true;o.Selected=scene.Id;
+            ChangeDesktop();
+            Say("Desktop started. Close this window to keep it running in the tray.");
         }
-        void SelectPair(string which)
+        void RestoreSchedule()
         {
-            if(which=="Clear both"){liteBar="Clear";liteMenu="Crystal";barAlpha=menuAlpha=rim=0;barRound=0;menuRound=16;}
-            else if(which=="Midnight Glass"){liteBar="Smooth";liteMenu="Bento";barAlpha=menuAlpha=0;barRound=0;menuRound=28;liteSize="Compact";rim=36;}
-            else{liteBar="Tiles";liteMenu="Obsidian";barAlpha=18;menuAlpha=55;barRound=12;menuRound=18;rim=60;}
-            Say("Draft only. Apply in Lite saves this pair. Undo Lite restores the previous pair.");
-        }
-        StackPanel NativeOptions(string label,string[] names,string selected,Action<string> change)
-        {
-            var row=Row();
-            foreach(string name in names){
-                var button=Btn(name,()=>{change(name);Navigate(17,true);},false,name==selected);
-                button.Padding=new Thickness(10,7,10,7);
-                AutomationProperties.SetName(button,label+" "+name);
-                row.Children.Add(Space(button,4));
+            if(test||packBusy)return;
+            if(Platform.OtherWallpaper() && !(o.Enabled && o.Wallpaper)){
+                Say("Exit the other player first. Your schedule is saved.");return;
             }
-            return row;
+            var scene=Find(o.Slot(DateTime.Now));
+            if(!scene.Available){Say("Choose an available scene in Schedule.");return;}
+            o.Resume();o.ByTheme=o.Cycle=o.FolderMode=false;ResetFolder();
+            o.AlwaysStill=false;paused=false;deferredStart=false;o.Wallpaper=o.Enabled=true;o.Selected=scene.Id;
+            ChangeDesktop();
+            if(player.IsActive)player.Reload();
+            Say("Reloaded "+scene.Name+". Your next scheduled change is at "+FormatNext()+".");
         }
-        void NativeSlider(string title,int max,int value,Action<int> set)
+        string FormatNext(){return o.Next(DateTime.Now).ToString("HH:mm");}
+        FrameworkElement HomeScene(bool day)
         {
-            var v=Text(value.ToString(),15,"#FFA1B4",true);v.Width=45;
-            var bar=new Slider{Minimum=0,Maximum=max,Value=value,Width=316,IsSnapToTickEnabled=true,TickFrequency=1};
-            AutomationProperties.SetName(bar,title);
-            bar.ValueChanged+=delegate{set((int)bar.Value);v.Text=((int)bar.Value).ToString();};
-            Body.Children.Add(Space(Box(Pair(Text(title,14,ink,true),Row(bar,Space(v,22))),panel,12,14),0,0,0,8));
+            var scene=Find(day?o.Day:o.Night);
+            var name=Text(scene.Name,17,ink,true);name.MaxWidth=180;name.HorizontalAlignment=HorizontalAlignment.Left;name.ToolTip=scene.Name;
+            var label=Text((day?"DAY":"NIGHT")+"    /    "+o.Boundary(DateTime.Now,day).ToString("HH:mm"),11,"#FFC2CE",true);
+            var poster=new Border{Background=Poster(scene),CornerRadius=new CornerRadius(9),Width=99,Height=70};
+            var button=Btn("Play",()=>Choose(scene.Id));
+            button.IsEnabled=scene.Available;
+            button.ToolTip="Use this scene until the next scheduled switch";
+            AutomationProperties.SetName(button,day?"Play day":"Play night");
+            return Box(Pair(Row(poster,Space(Stack(label,Space(name,0,4)),13)),button),panel,13,12);
+        }
+        Button HomeShortcut(string name,string detail,string glyph,Action claim)
+        {
+            var b=Btn(name,claim);
+            var icon=Text(glyph,19,"#FF8098");icon.FontFamily=new FontFamily("Segoe MDL2 Assets");
+            b.Padding=new Thickness(15,12,15,12);
+            b.Content=Row(icon,Space(Stack(Text(name,14,ink,true),Space(Text(detail,12,"#CAC6D1"),0,3)),13));
+            b.Background=Paint(panel);b.HorizontalContentAlignment=HorizontalAlignment.Left;
+            return b;
         }
         void DesktopSetup()
         {
-            if(!liteChecked && !test)CheckLite();
-            bool available=litePresent||test && !simulateNewInstall;
-            bool ready=(test || liteLive && existingBar!=null && existingMenu!=null)&&!liteBusy;
-            WindowsHeader("Refresh",RefreshLite,!liteBusy);
-            if(available)WindowsHeader("Open Lite",OpenLite,!liteBusy);
-            else WindowsHeader("Check installer",CheckInstaller,!liteBusy);
-            var hero=Banner(Find("eclipse"),190);hero.Children.Add(Shade());
-            var primary=available?Btn("Open full Lite editor",OpenLite,true):Btn("Get Lite Wallpaper",GetLite,true);
-            primary.IsEnabled=!liteBusy;
-            var block=Stack(Text("WINDOWS 11     /     DESKTOP ENGINE",11,"#FFA2B2",true),
-                Space(Text("One desktop at a time",27,ink,true),0,6),
-                Space(Text("Use Lite for the original taskbar, Start menu, island and widgets.",14,"#EFDBE5"),0,5),
-                Space(Row(primary,Space(Btn("VantaGlass wallpapers",()=>Navigate(0)),9)),0,19));
-            block.HorizontalAlignment=HorizontalAlignment.Left;hero.Children.Add(Space(block,24));
-            Body.Children.Add(Space(hero,0,0,0,8));
-            var transport=Text(test?"Sample settings   ·   Lite Wallpaper integration":liteMessage,13,"#FFABBD",true);
-            transport.TextWrapping=TextWrapping.Wrap;
-            Body.Children.Add(Space(transport,2,4,0,8));
-            if(!available){
-                Setting("Get the original engine","Download the original 4.1.4 setup in your browser. Choose Check installer, then run the verified download if you trust it. Keep the default location, apply a wallpaper and select Refresh.",Btn("Official release",OpenLiteRelease));
-                Setting("Prefer VantaGlass alone?","Start a live wallpaper, clock and island without a second taskbar. Windows controls its own transparency.",Btn("Start Crimson Eclipse",()=>Choose("eclipse"),true));
-                Setting("Start at sign-in","Choose this in the app that runs your desktop. Avoid starting both wallpaper players.",Btn("Settings",()=>Navigate(6)));
-                return;
+            bool running=o.Enabled && o.Wallpaper;
+            var scene=test?Find("eclipse"):Active;
+            WindowsHeader("Transfer guide",TransferHelp,!packBusy);
+            WindowsHeader("Import desktop",ImportDesktop,!packBusy);
+            WindowsHeader("Export desktop",ExportDesktop,!packBusy);
+            var hero=Banner(scene,216);
+            hero.Children.Add(Shade());
+            string tag=scene.Moving?"LIVE":"STILL";
+            if(WebScene.IsWeb(scene.FileName))tag="WEB";
+            var band=Text("VANTAGLASS     /     "+tag+" WALLPAPER",11,"#FFACBE",true);
+            var title=Text(scene.Name,34,ink,true);title.MaxWidth=460;title.HorizontalAlignment=HorizontalAlignment.Left;title.ToolTip=scene.Name;
+            homeState=Text("",14,"#F4EAF0");homeState.MaxWidth=465;homeState.HorizontalAlignment=HorizontalAlignment.Left;
+            UpdateHome();
+            var on=Btn(running?"Stop desktop":"Start desktop",StartHome,true);on.IsEnabled=!packBusy;
+            var controls=Row(on);
+            if(running && scene.Moving && !o.AlwaysStill){
+                controls.Children.Add(Space(Btn(paused?"Resume":"Pause",()=>Command("pause")),8));
+            }else if(scene.Video && !o.AlwaysStill){
+                play=Btn("Preview",()=>Preview(scene,hero));controls.Children.Add(Space(play,8));
             }
-            if(!ready && !liteBusy)Setting("Connect the desktop","In Lite, apply a wallpaper and save its taskbar and Start styles. Return here and click Refresh.",Btn("Open Lite editor",OpenLite));
-            var apply=Btn("Apply in Lite",()=>CommitAppearance(false),true);apply.IsEnabled=ready && liteBar!="" && liteMenu!="";
-            var undo=Btn("Undo Lite",()=>CommitAppearance(true));undo.IsEnabled=ready && !test && LiteDesktop.CanRestore;
-            var pairs=NativeOptions("Style",new[]{"Clear both","Midnight Glass","Nightfall"},"",SelectPair);
-            Body.Children.Add(Space(Pair(pairs,Row(undo,Space(apply,8))),0,4,0,9));
-            Body.Children.Add(Space(Pair(NativeOptions("Edit",new[]{"Taskbar","Start menu"},editBar?"Taskbar":"Start menu",x=>editBar=x=="Taskbar"),
-                Text((liteBar==""?"Custom":liteBar)+"    /    "+(liteMenu==""?"Custom":liteMenu)+"    ·    Draft",14,"#F4A0B6",true)),0,4,4,10));
-            if(editBar){
-                Setting("Windows taskbar","Choose the real bar’s material.",NativeOptions("Lite bar",LiteDesktop.Bars,liteBar,x=>liteBar=x));
-                NativeSlider("Taskbar opacity",100,barAlpha,x=>barAlpha=x);
-                NativeSlider("Taskbar corners",24,barRound,x=>barRound=x);
-                NativeSlider("Edge light",100,rim,x=>rim=x);
-            }else{
-                Setting("Windows Start","Choose a menu material.",NativeOptions("Lite menu",LiteDesktop.Menus,liteMenu,x=>liteMenu=x));
-                Setting("Menu size","Keep all other visibility preferences.",NativeOptions("Lite size",LiteDesktop.Sizes,liteSize,x=>liteSize=x));
-                NativeSlider("Start opacity",100,menuAlpha,x=>menuAlpha=x);
-                NativeSlider("Start corners",28,menuRound,x=>menuRound=x);
+            controls.Children.Add(Space(Btn("Browse wallpapers",()=>Navigate(0)),8));
+            var intro=Stack(band,Space(title,0,6),Space(homeState,0,3),Space(controls,0,20));
+            intro.HorizontalAlignment=HorizontalAlignment.Left;
+            hero.Children.Add(Space(intro,27));
+            Body.Children.Add(hero);
+            var schedule=Row(Text("Day & night",17,ink,true),Space(Text(o.FolderMode?"Folder active":o.Cycle?"Playlist active":o.ByTheme?"Windows theme":
+                o.Until>DateTime.Now.Ticks?"Manual until "+FormatNext():"Next switch at "+FormatNext(),13,mute),14));
+            Body.Children.Add(Space(Pair(schedule,Row(Btn("Reload schedule",RestoreSchedule),Space(Btn("Edit times",()=>Navigate(1)),8))),0,13,0,10));
+            var pair=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};
+            pair.Children.Add(Space(HomeScene(true),0,0,5));pair.Children.Add(Space(HomeScene(false),5));
+            Body.Children.Add(pair);
+            var tools=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};
+            tools.Children.Add(Space(HomeShortcut("Dashboard","Media and shortcuts","\uE80F",ShowCommandDeck),0,0,6));
+            tools.Children.Add(Space(HomeShortcut("Browser wallpaper","Web scenes and URLs","\uE774",OpenWebScenes),3,0,3));
+            tools.Children.Add(Space(HomeShortcut("Taskbar & Start","Windows colors and glass","\uE790",OpenWindowsFinishes),6));
+            Body.Children.Add(Space(tools,0,10,0,10));
+            var toggles=Row(Text("Glass clock",14,ink,true),Space(Switch("Desktop clock",o.ShowClock,x=>o.ShowClock=x),10),
+                Space(Text("Dynamic island",14,ink,true),25),Space(Switch("Desktop island",o.ShowIsland,x=>o.ShowIsland=x),10),
+                Space(Text("Start at sign-in",14,ink,true),25),Space(Switch("Sign-in",!test&&Platform.Login,x=>{if(!test)Platform.Login=x;}),10));
+            Body.Children.Add(Space(Box(Pair(toggles,Btn("Settings",()=>Navigate(6))),panel,13,11),0,0,0,10));
+            Body.Children.Add(Space(Pair(Text("Playback and power",14,mute),Row(Btn("Display & audio",()=>Navigate(11)),Space(Btn("App rules",()=>Navigate(14)),8))),2,0,2));
+        }
+        void TransferHelp()
+        {
+            if(!test)MessageBox.Show(win,"1. Choose day and night scenes under Schedule.\n2. Select Export desktop. Review any original files before sharing.\n3. Open VantaGlass on the other PC and select Import desktop.\n4. Review the schedule, then select Start desktop.\n\nOnly transfer files you have permission to share. Browser addresses, local shortcuts, system settings and startup choices stay on this computer.",
+                "Move a desktop",MessageBoxButton.OK,MessageBoxImage.Information);
+        }
+        void TransferBusy(bool value)
+        {
+            packBusy=value;
+            if(quitting)return;
+            ((FrameworkElement)win.Content).IsEnabled=!value;
+            win.Cursor=value?System.Windows.Input.Cursors.Wait:null;
+            UpdateHome();
+        }
+        async void ExportDesktop()
+        {
+            if(test||packBusy)return;
+            if(o.Imports.Any(s=>WebScene.IsWeb(s.FileName)&&(s.Id==o.Day||s.Id==o.Night))){
+                Say("Use video or still scenes in both slots before exporting. Web scenes stay local.");return;
             }
-            Setting("Both surfaces change together","Apply in Lite enables its styles and saves one previous pair. Windows versions, accessibility settings and other styling apps can limit the effect.",Btn("Windows layout",()=>Navigate(15)));
-            var scenes=Row();
-            foreach(var s in Store.Library(o).Where(x=>x.BuiltIn)){
-                var button=Btn(s.Name,()=>PlayLite(s));button.IsEnabled=!liteBusy && s.Available;
-                scenes.Children.Add(Space(button,5));
-            }
-            Setting("Play with Lite","Use a bundled scene in Lite. Keep the media folder in place.",scenes);
-            var controls=Row();
-            foreach(string action in new[]{"Pause","Resume","Previous","Next"}){
-                var b=Btn(action,()=>UseLite(delegate{LiteDesktop.Playback(action.ToLowerInvariant());return "Lite accepted "+action+".";},action+"…"));
-                b.IsEnabled=liteLive && !liteBusy;controls.Children.Add(Space(b,5));
-            }
-            Setting("Lite playback","Previous and Next require a playlist.",controls);
-            Setting("VantaGlass on its own","Exit Lite before starting the independent wallpaper player. The extra dock and decorative outlines are opt-in.",Btn("Open wallpapers",()=>Navigate(0)));
+            var serializer=new JavaScriptSerializer();
+            var options=serializer.Deserialize<Options>(serializer.Serialize(o));
+            var media=DesktopPack.NeedsMedia(options);
+            if(media && MessageBox.Show(win,"Include your original local media and posters? They can contain identifying information and metadata. Only share files you have permission to distribute.\n\n"+
+                Find(options.Day).Name+"\n"+Find(options.Night).Name,"Include these files?",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            var dialog=new SaveFileDialog{Title="Export desktop",Filter=PackFilter,DefaultExt="vglasspack",FileName="My desktop.vglasspack"};
+            if(dialog.ShowDialog(win)!=true)return;
+            string path=dialog.FileName;
+            TransferBusy(true);
+            try{await Task.Run(()=>DesktopPack.Export(options,path,media));Say("Saved "+Path.GetFileName(path)+". On the second PC, select Import desktop.");}
+            catch(Exception e){Say("Could not export. "+e.Message);}
+            finally{TransferBusy(false);}
+        }
+        async void ImportDesktop()
+        {
+            if(test||packBusy)return;
+            var dialog=new OpenFileDialog{Title="Import desktop",Filter=PackFilter,CheckFileExists=true};
+            if(dialog.ShowDialog(win)==true)await LoadDesktopPack(dialog.FileName);
+        }
+        async Task LoadDesktopPack(string file)
+        {
+            if(test||packBusy)return;
+            TransferBusy(true);
+            try{
+                var pack=await Task.Run(()=>DesktopPack.Read(file));
+                if(quitting)return;
+                if(MessageBox.Show(win,pack.Summary+"\n\nReplace your schedule, playback, clock and island settings? This stops folder rotation, playlists and temporary overrides. Only import media you trust."+
+                    (o.Enabled&&o.SyncLock?" Lock screen sync is on and can change your Windows lock picture.":""),
+                    "Import desktop",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                var install=await Task.Run(()=>pack.Prepare());
+                if(quitting)return;
+                install(o);ResetFolder();Array.Clear(timeDraft,0,timeDraft.Length);paused=false;
+                ChangeDesktop();
+                Say(o.Enabled && o.Wallpaper?"Desktop imported. Your new schedule is active.":"Desktop imported. Select Start desktop to run your schedule.");
+            }catch(Exception e){Say("Could not import. "+e.Message);}
+            finally{TransferBusy(false);if(!quitting && page==17)Navigate(17,true);}
         }
     }
 }

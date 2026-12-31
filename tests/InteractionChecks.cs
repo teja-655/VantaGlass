@@ -133,6 +133,7 @@ namespace VantaGlass
             TestStatsAndRules();
             TestSavedControls();
             TestShellEditor();
+            TestWindowsFinishes();
             TestFrames();
             TestDesktopSetup();
             TestAssert(!o.Enabled && !win.IsVisible && tray == null && clock == null && dock == null && meter == null &&
@@ -309,7 +310,7 @@ namespace VantaGlass
             var panelSize = new Size(card.Width, card.Height);
             card.SetBrightness(63);
             var cover = IslandMedia.DecodeCover(File.ReadAllBytes(Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory, "media", "Crimson-Eclipse.png")));
+                Store.Media, "Crimson-Eclipse.png")));
             TestAssert(cover != null && cover.IsFrozen && Math.Max(cover.PixelWidth, cover.PixelHeight) <= 144,
                 "bounded in-memory media cover");
             card.SetArtwork(cover);

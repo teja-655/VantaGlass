@@ -11,7 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Forms=System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("2.4.0.0")]
 [assembly:System.Reflection.AssemblyTitle("VantaGlass")]
 [assembly:System.Reflection.AssemblyProduct("VantaGlass")]
 namespace VantaGlass
@@ -21,17 +21,22 @@ namespace VantaGlass
         [STAThread]
         static int Main(string[] args)
         {
-            bool testing=args.Contains("--test-controls") || args.Contains("--test-effects") || args.Contains("--test-videos") || args.Contains("--self-test") || args.Contains("--screenshots");
+            bool testing=args.Contains("--test-web-site") || args.Contains("--test-web") || args.Contains("--test-standalone") || args.Contains("--test-controls") || args.Contains("--test-effects") || args.Contains("--test-videos") || args.Contains("--self-test") || args.Contains("--screenshots");
             try {
                 System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
                 var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
-                if(args.Contains("--test-controls")) return InteractionChecks.Run();
-                if(args.Contains("--test-videos")) return PlaybackChecks.Run();
-                if(args.Contains("--test-effects")) return MediaChecks.Run();
-                if(testing) return Checks.Run(args.Contains("--screenshots"));
-                bool first;
+                if(testing)return BundledScenes.Test(args);
+                bool first,firstAtVersion;
                 using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\VantaGlass.Studio.1",out first)) {
-                    if(!first) {signal.Set();return 0;}
+                    using(var revision=new EventWaitHandle(false,EventResetMode.ManualReset,@"Local\VantaGlass.Studio."+typeof(Program).Assembly.GetName().Version,out firstAtVersion)){
+                    if(!first) {
+                        signal.Set();
+                        if(firstAtVersion && !args.Contains("--tray"))
+                            MessageBox.Show("Another version of VantaGlass is running. Choose Exit and restore in its tray menu, then open this file again. If you use Start at sign-in, turn it on in the new version.",
+                                "Finish switching versions",MessageBoxButton.OK,MessageBoxImage.Information);
+                        return 0;
+                    }
+                    BundledScenes.Prepare(Store.Root);
                     using(var studio=new Studio(Store.Load(),false)) {
                         var activate=ThreadPool.RegisterWaitForSingleObject(signal,delegate {
                             if(!app.Dispatcher.HasShutdownStarted) app.Dispatcher.BeginInvoke(new Action(studio.Open));
@@ -42,6 +47,7 @@ namespace VantaGlass
                             studio.Start(args.Contains("--tray"),args.Contains("--windows"),args.Contains("--styles"));
                             return app.Run();
                         } finally {activate.Unregister(null);}
+                    }
                     }
                 }
             } catch(Exception e) {
@@ -74,8 +80,8 @@ namespace VantaGlass
         DateTime? finish;
         TimeSpan remaining;
         readonly List<int> registered=new List<int>();
-        readonly string[] keyActions={"wheel","pause","standby","island","mute","previous","next","apps","focus","studio"};
-        readonly uint[] keyCodes={0x20,0x50,0x4c,0x49,0x4d,0x25,0x27,0x41,0x46,0x56};
+        readonly string[] keyActions={"wheel","pause","standby","island","mute","previous","next","apps","focus","studio","dashboard"};
+        readonly uint[] keyCodes={0x20,0x50,0x4c,0x49,0x4d,0x25,0x27,0x41,0x46,0x56,0x44};
         Scene Find(string id) {if(folderCurrent!=null && folderCurrent.Id==id)return folderCurrent;var list=Store.Library(o);return list.FirstOrDefault(s=>s.Id==id)??list[0];}
         Scene Active {get{return Find(CurrentId(DateTime.Now));}}
         Scene Selection {get{return Find(o.Selected);}}
@@ -95,7 +101,9 @@ namespace VantaGlass
                 };
                 win.Drop+=async delegate(object sender,DragEventArgs e){
                     var paths=e.Data.GetData(DataFormats.FileDrop) as string[];
-                    if(paths!=null)await ImportFiles(paths);
+                    if(paths!=null && paths.Length==1 && String.Equals(Path.GetExtension(paths[0]),".vglasspack",StringComparison.OrdinalIgnoreCase)){
+                        Navigate(17);await LoadDesktopPack(paths[0]);
+                    } else if(paths!=null)await ImportFiles(paths);
                 };
                 var area=SystemParameters.WorkArea;
                 double factor=Math.Min(1,Math.Min((area.Width-16)/win.Width,(area.Height-16)/win.Height));
@@ -106,7 +114,8 @@ namespace VantaGlass
             win.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e) {
                 if(quitting) return;
                 e.Cancel=true;
-                if(liteBusy || o.RunEdges || TryingEdges || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
+                if(packBusy){Say("Finish transferring the desktop before closing.");return;}
+                if(o.RunEdges || TryingEdges || TryingMaterial || previewActive || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
                 else Quit();
             };
             win.StateChanged+=delegate {if(win.WindowState==WindowState.Minimized)EndPreview();};
@@ -117,6 +126,7 @@ namespace VantaGlass
             HwndSource.FromHwnd(handle).AddHook(OnMessage);
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Open VantaGlass",null,delegate{Open();});
+            menu.Items.Add("Dashboard",null,delegate{ShowCommandDeck();});
             menu.Items.Add("App library",null,delegate{Command("apps");});
             menu.Items.Add("Quick controls",null,delegate{OpenDashboard();});
             menu.Items.Add("Action wheel",null,delegate{Command("wheel");});
@@ -126,19 +136,17 @@ namespace VantaGlass
             menu.Items.Add("Exit and restore",null,delegate{Quit();});
             tray=new Forms.NotifyIcon {Text="VantaGlass",Icon=icon,ContextMenuStrip=menu,Visible=true};
             tray.DoubleClick+=delegate {Open();};
-            CheckLite();
             bool blocked=o.Enabled && o.Wallpaper && Platform.OtherWallpaper();
             if(blocked) {
-                o.Enabled=false;
-                Say("Another wallpaper player is running. Exit it before clicking Start desktop.");
+                HoldForPlayer();
                 background=false;
             }
             Navigate(styles?16:windows?15:17);
-            if(!background || (!liteLive&&!o.Enabled&&!o.ClockOnly&&!o.RunEdges)) Open();
+            if(!background || (!o.Enabled&&!o.ClockOnly&&!o.RunEdges)) Open();
             RefreshDesktop();
             SurfaceBoot();
-            if(blocked)Say("Another player is active. VantaGlass playback stayed off. Use Desktop setup to control Lite.");
-            else if(!styles && !windows && !o.Enabled && !o.ClockOnly && Store.Warning=="")Say(liteLive?"Lite is running. Use Clear both and Apply in Lite for its transparent design.":"Choose a desktop engine. The optional dock and extra frames start off.");
+            if(blocked)Say("Another player is active. Exit it and select Start desktop. Your saved schedule is intact.");
+            else if(!styles && !windows && !o.Enabled && !o.ClockOnly && Store.Warning=="")Say("Start desktop runs your schedule. Select a scene to play it immediately.");
             if(Store.Warning!="") Say(Store.Warning);
             RecoverWindows();
             pulse.Interval=TimeSpan.FromSeconds(1);
@@ -155,6 +163,7 @@ namespace VantaGlass
         void Quit()
         {
             if(test||quitting)return;
+            if(packBusy){Open();Say("Finish transferring the desktop before exiting.");return;}
             Dispose();
             Application.Current.Shutdown();
         }
@@ -162,7 +171,7 @@ namespace VantaGlass
         {
             if(quitting)return;
             quitting=true;
-            pulse.Stop();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
+            pulse.Stop();CloseCommandDeck();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
             if(glow!=null)glow.Close();
             foreach(var p in extras)p.Dispose();
             otherAudio.Dispose();
@@ -203,7 +212,7 @@ namespace VantaGlass
         void Save()
         {
             if(test)return;
-            try{Store.Save(o);}
+            try{SaveSession();}
             catch(Exception ex){Say("Could not save preferences. "+ex.Message);}
         }
         bool forceDesktopRefresh;
@@ -220,6 +229,7 @@ namespace VantaGlass
                 if(MessageBox.Show(win,"Another wallpaper player is active. Start only VantaGlass widgets, clock and desktop tools? You can enable the wallpaper player later in Settings.","Keep current wallpaper",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
                 o.Wallpaper=false;
             }
+            deferredStart=false;
             o.Enabled=!o.Enabled;paused=false;
             Say(o.Enabled?"Desktop on. Close the studio to keep it running in the tray.":"Desktop stopped. Windows is back in control.");
             if(!o.Enabled && style.PointersActive){Say(style.SetPointers(null));currentPointer="";}
@@ -254,12 +264,7 @@ namespace VantaGlass
             UpdateLockSource(DateTime.Now,true);
             ApplyPlayers(scene);
             RefreshDashboard();
-            if(o.Enabled) {
-                if(style.TaskbarStyle!=o.Taskbar || (newColor && o.Taskbar!="Windows"))
-                    Say(style.SetTaskbar(o.Taskbar,tint));
-            } else {
-                if(style.TaskbarStyle!="Windows")Say(style.SetTaskbar("Windows",null));
-            }
+            UpdateTaskbarMaterial(newColor);
             RefreshClock();
             if(dock!=null){dock.Close();dock=null;}
             if(o.Enabled && o.ShowDock){dock=new AppDock(o,Command);dock.Show();}
@@ -285,12 +290,14 @@ namespace VantaGlass
         {
             var now=DateTime.Now;
             WindowsTick();
+            MaterialTick();
+            if(page==17 && win.IsVisible)UpdateHome();
             if(TryingEdges || page==16)SurfaceStatus();
             SessionTick(now);
             if(CurrentId(now)!=activeId || (o.Override!="" && now.Ticks>=o.Until)) {
                 if(o.Until<=now.Ticks)o.Resume();
                 Save(); RefreshDesktop();
-                if(page==0 || page==2 || page==9 || page==13 || page==11 || page==12)Navigate(page,true);
+                if(page==0 || page==2 || page==9 || page==13 || page==11 || page==12 || page==17)Navigate(page,true);
             }
             if(o.FolderMode && ((o.Enabled && o.SyncLock) || page==9))UpdateLockSource(now,false);
             int done=o.Completed;o.UpdateDate(now);
@@ -318,6 +325,7 @@ namespace VantaGlass
             try {
                 switch(cmd){
                     case "studio": Open();break;
+                    case "dashboard": ShowCommandDeck();break;
                     case "stats": Open();Navigate(13);break;
                     case "clock": Open();Navigate(2);break;
                     case "focus": Open();Navigate(5);break;
@@ -337,7 +345,7 @@ namespace VantaGlass
                     case "mute": o.Muted=!o.Muted;ChangeDesktop();Say(o.Muted?"Wallpaper audio muted.":"Wallpaper audio on.");break;
                     case "pause":
                         if(!o.Enabled){Open();Navigate(0);Say("Start the desktop first to control playback.");break;}
-                        paused=!paused;Policy();UpdateStatus();if(page==0)Navigate(0,true);break;
+                        paused=!paused;Policy();UpdateStatus();if(page==0 || page==17)Navigate(page,true);break;
                     case "standby": Standby(LockScene);break;
                 }
             } catch(Exception ex){Open();Say(ex.Message);}
@@ -369,14 +377,13 @@ namespace VantaGlass
             if(!s.Available){Say("Choose a scene with a local file.");return;}
             if(test){o.Selected=id;return;}
             if((!o.Enabled||!o.Wallpaper) && Platform.OtherWallpaper()){
-                if(s.BuiltIn && LiteDesktop.Installed && LiteDesktop.Running){PlayLite(s);return;}
-                Open();Say("Exit the other player first. You can still use Preview or Clock only.");return;
+                Open();Say("Another wallpaper player is running. Exit it and select the scene again. Preview is available now.");return;
             }
             if(s.Moving && o.AlwaysStill){
                 if(MessageBox.Show(win,"Still images only is on. Turn it off to play this live scene?", "Play live wallpaper",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
                 o.AlwaysStill=false;
             }
-            o.PlayScene(id,DateTime.Now);paused=false;
+            deferredStart=false;o.PlayScene(id,DateTime.Now);paused=false;
             EndPreview();
             ChangeDesktop();
             Say(s.Name+" selected until "+o.Next(DateTime.Now).ToString("HH:mm")+". Minimize the studio to see your desktop.");

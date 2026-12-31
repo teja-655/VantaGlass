@@ -12,7 +12,7 @@ namespace VantaGlass
     {
         public string Id, Name, FileName, Cover, Accent, Tag;
         public bool BuiltIn;
-        public bool Moving {get{return Video || String.Equals(Path.GetExtension(FileName),".gif",StringComparison.OrdinalIgnoreCase);}}
+        public bool Moving {get{return Video || WebScene.IsWeb(FileName) || String.Equals(Path.GetExtension(FileName),".gif",StringComparison.OrdinalIgnoreCase);}}
         public bool Video { get { return WallpaperEngine.IsVideo(FileName); } }
         public string Media { get { return BuiltIn ? Path.Combine(Store.Media,FileName) : FileName; } }
         public string Poster { get { return BuiltIn ? Path.Combine(Store.Media,Cover) : Cover; } }
@@ -31,6 +31,8 @@ namespace VantaGlass
         public bool Weekends, Enabled, ShowClock=true, ShowDock, TwentyFour=true, PauseCovered=true;
         public bool Keys, PauseForFocus=true, AlwaysStill, ShowIsland=true, Glass=true;
         public string Taskbar="Windows";
+        public int TaskbarStrength=-1;
+        public string TaskbarTint="Scene";
         public bool ShowMeter, SyncLock;
         public int IdleMinutes, FocusMinutes=25, Completed;
         public string Today="", Battery="Half", Color="Auto";
@@ -43,6 +45,8 @@ namespace VantaGlass
             if (StartDay<0 || StartDay>=StartNight || StartNight>1439 || WeekendDay<0 ||
                 WeekendDay>=WeekendNight || WeekendNight>1439) throw new InvalidDataException("Invalid scene hours.");
             if(!new[]{"Windows","Clear","Frost","Tint"}.Contains(Taskbar))Taskbar="Windows";
+            if(TaskbarStrength>100 || TaskbarStrength< -1)TaskbarStrength=-1;
+            if(!ValidClockTint(TaskbarTint))TaskbarTint="Scene";
             if(!new[]{"Half","Pause","Normal"}.Contains(Battery)) Battery="Half";
             if(!new[]{"Auto","Ice","Rose","Amber","Pearl"}.Contains(Color)) Color="Auto";
             ValidateClock();
@@ -116,6 +120,7 @@ namespace VantaGlass
         internal static bool ValidLocal(string path)
         {
             if(String.IsNullOrEmpty(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' || !Char.IsLetter(path[0])) return false;
+            if(WebScene.IsWeb(path))return WebScene.ValidFile(path);
             try {return new[]{".jpg",".jpeg",".png",".bmp",".mp4",".wmv",".m4v",".mov",".mkv",".webm",".avi",".gif"}.Contains(Path.GetExtension(path).ToLowerInvariant());}
             catch(ArgumentException){return false;}
         }

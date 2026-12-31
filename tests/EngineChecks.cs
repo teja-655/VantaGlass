@@ -56,7 +56,7 @@ namespace VantaGlass
             var pixels=new byte[16];
             poster.CopyPixels(new System.Windows.Int32Rect(0,0,1,1),pixels,pixels.Length,0);
             check(WallpaperEngine.ReadImage("")==null,"absent poster");
-            check(WallpaperEngine.ReadImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"looks","Quiet Glass.vglass"))==null,"invalid poster file");
+            check(WallpaperEngine.ReadImage(Path.Combine(BundledScenes.Looks,"Quiet Glass.vglass"))==null,"invalid poster file");
             return checkedCases;
         }
     }
