@@ -1,10 +1,25 @@
 # VantaGlass 2.6.0
 
-**[Download VantaGlass for Windows 11 x64](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe)** · [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe.sha256) · [Portable ZIP and all files](https://github.com/teja-655/VantaGlass/releases/tag/v2.6.0)
+**Give Windows 11 a desktop that changes with your day.**
 
-A Windows desktop with its own live wallpapers, clock, island and customizable dashboard. **One EXE runs the desktop.** No Lite Wallpaper, Rainmeter, administrator setup or account is required. The EXE is unsigned. Windows 11 x64, .NET Framework 4.8 and working Windows media playback are required. Browser wallpapers also use the Windows WebView2 runtime.
+VantaGlass is an all-in-one desktop customization studio with animated wallpapers, a glass clock, a dynamic island and a configurable dashboard. One portable EXE runs your wallpaper, clock and widgets. No Rainmeter, Lite Wallpaper, administrator setup or account required.
+
+**[Download for Windows 11 x64](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe)** · [Portable ZIP and all files](https://github.com/teja-655/VantaGlass/releases/tag/v2.6.0) · [Verify EXE SHA-256](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe.sha256)
 
 ![VantaGlass showing Crimson Eclipse with daytime and nighttime playback shortcuts](docs/setup.png)
+
+## What makes it different?
+
+- **Schedule your desktop.** Set separate day and night wallpapers and clock designs, or choose a scene manually.
+- **Keep your tools within reach.** Customize a dynamic island, app dock, dashboard, widgets and focus timer.
+- **Make Windows your own.** Preview taskbar shapes, Start transparency, glass finishes and pointer packs, with controls to restore supported changes.
+- **Take your look with you.** Export and import your desktop as a `.vglasspack`.
+
+![VantaGlass dashboard with wallpaper, focus, media and app controls](docs/dashboard.png)
+
+VantaGlass is free to use. The original project code is [MIT-licensed](LICENSE). Developed with AI assistance. Windows 11 x64, .NET Framework 4.8 and working Windows media playback are required. Browser wallpapers also need WebView2. **The EXE is unsigned**, so Windows may show a security warning. Verify the release checksum and only run software you trust. [Test report and compatibility](docs/TEST-REPORT.md).
+
+If VantaGlass is useful to you, a GitHub star is appreciated. Found a bug or have a feature idea? [Share feedback here](https://github.com/teja-655/VantaGlass/issues).
 
 [Quick start and transfer](docs/DESKTOP.md) · [Full guide](docs/GUIDE.md) · [Windows controls](docs/WINDOWS.md) · [All editors](#explore-all-18-editors) · [Test report](docs/TEST-REPORT.md) · [Comparison and limits](docs/COMPARISON.md)
 
@@ -32,7 +47,7 @@ Prefer sharper text? Use **Colors & glass** for Windows’ own background blur. 
 
 Open **Dashboard** at the top of the studio or from the tray. Use the pencil to pick five tools, set the size, choose an accent and place the panel. Jump between wallpapers, control compatible Windows media, start a focus session and open pinned apps. The panel dismisses when you click away.
 
-![Dashboard with wallpaper, focus, media and app actions](docs/dashboard.png) ![Shortcut and appearance editor](docs/dashboard-edit.png)
+![Shortcut and appearance editor](docs/dashboard-edit.png)
 
 ### Browser wallpapers
 
