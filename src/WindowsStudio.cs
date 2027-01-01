@@ -295,6 +295,7 @@ namespace VantaGlass
             Body.Children.Add(Space(Pair(tabs,links),0,12,0,12));
             if(shellTab=="Colors & glass")WindowsFinishPanel();
             if(shellTab=="Taskbar")MaterialPanel();
+            if(shellTab=="Start menu")StartGlassPanel();
             NativeLayouts();
             if(shellProblem!="")Setting("Recovery",shellProblem,Btn("Retry restore",()=>RestoreWindows(true)));
             if(shellTab=="Start menu" && !hasLayout)

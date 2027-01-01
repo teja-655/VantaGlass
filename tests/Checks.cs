@@ -13,6 +13,7 @@ namespace VantaGlass
         internal static int Run(bool render)
         {
             int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run()+WindowsChecks.Run()+FolderChecks.Run()+SurfaceChecks.Run()+DashboardChecks.Run()+DesktopChecks.Run();
+            count+=LockAlbumTests.Run()+WindowsScreenSaverTests.Run();
             count+=NativeTaskbarShapeTests.Run()+StartGlassTests.Run()+LockFrameTests.Run();
             count+=DesktopPackTests.Run()+WindowsFinishTests.Run()+CommandDeckChecks.Run(render)+WebSceneTests.Run()+MaterialChecks.Run();
             var options=new Options();
@@ -86,8 +87,11 @@ namespace VantaGlass
                 count++;
             }
             if(render){
-                foreach(var name in new[]{"native","finishes"}){
-                    if(name=="native"){testSystemStart=true;OpenNativeStudio();}else OpenWindowsFinishes();
+                foreach(var name in new[]{"native","finishes","start","album"}){
+                    if(name=="native"){testSystemStart=false;OpenNativeStudio();}
+                    else if(name=="start"){shellTab="Start menu";Navigate(15);}
+                    else if(name=="album")OpenLockTab("Windows");
+                    else OpenWindowsFinishes();
                     view.Measure(new Size(1124,734));view.Arrange(new Rect(0,0,1124,734));view.UpdateLayout();
                     var image=new RenderTargetBitmap(1124,734,96,96,PixelFormats.Pbgra32);
                     image.Render(view);

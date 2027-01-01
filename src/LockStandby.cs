@@ -21,8 +21,7 @@ namespace VantaGlass
         public string StandbyAtmosphere { get { return atmosphere; } set { atmosphere = Safe(value, Atmospheres); } }
     }
 
-    // A fixed seed gives the editor a repeatable still. Only the visible standby
-    // window advances the positions. There is no animation timer in the editor.
+    // The seeded preview only moves during playback or a timed editor preview.
     internal sealed class StandbyParticles : FrameworkElement
     {
         struct Particle { internal double X, Y, Rate, Phase, Radius; }
@@ -309,14 +308,19 @@ namespace VantaGlass
         void Refresh(object sender, EventArgs e)
         {
             if (closed) return;
+            bool onBattery;
+            string power = CurrentPower(out onBattery);
+            RefreshPower(onBattery, power);
+        }
+        internal static string CurrentPower(out bool onBattery)
+        {
             var info = Forms.SystemInformation.PowerStatus;
-            bool onBattery = info.PowerLineStatus == Forms.PowerLineStatus.Offline;
+            onBattery = info.PowerLineStatus == Forms.PowerLineStatus.Offline;
             var flags = info.BatteryChargeStatus;
             var value = info.BatteryLifePercent;
             bool battery = flags != Forms.BatteryChargeStatus.Unknown &&
                 (flags & Forms.BatteryChargeStatus.NoSystemBattery) == 0 && value >= 0 && value <= 1;
-            string power = battery ? Math.Round(value * 100) + (onBattery ? "%   ·   Battery" : "%   ·   Plugged in") : "";
-            RefreshPower(onBattery, power);
+            return battery ? Math.Round(value * 100) + (onBattery ? "%   ·   Battery" : "%   ·   Plugged in") : "";
         }
 
         // The media check can feed a power transition without touching the machine's power plan.

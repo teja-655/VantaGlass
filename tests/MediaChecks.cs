@@ -20,14 +20,14 @@ namespace VantaGlass
         {
             var dispatcher=Dispatcher.CurrentDispatcher;
             var frame=new DispatcherFrame();
-            var deadline=new DispatcherTimer(DispatcherPriority.Send){Interval=TimeSpan.FromSeconds(120)};
+            var deadline=new DispatcherTimer(DispatcherPriority.Send){Interval=TimeSpan.FromMinutes(4)};
             string previous=Store.Root;
             string root=Path.Combine(Path.GetTempPath(),"VantaGlass-media-"+Guid.NewGuid().ToString("N"));
             int result=1;
             bool timedOut=false;
             deadline.Tick+=delegate{
                 timedOut=true;
-                Console.WriteLine("FAIL Media check exceeded two minutes.");
+                Console.WriteLine("FAIL Media check exceeded four minutes.");
                 frame.Continue=false;
             };
             Directory.CreateDirectory(root);
@@ -44,6 +44,7 @@ namespace VantaGlass
                         await CheckGif(root);
                         await CheckVideo(root);
                         await LockFrameTests.Media();
+                        await LockAlbumTests.Media();
                         if(!timedOut)result=0;
                     }
                     catch(Exception ex){Console.WriteLine("FAIL "+ex);}

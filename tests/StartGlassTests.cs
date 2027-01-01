@@ -20,9 +20,9 @@ namespace VantaGlass
             internal string Block,Reason;
             internal int Diagnoses;
             internal bool OwnRenderer;
-            internal override bool UsesOwnRenderer(){return OwnRenderer;}
+            internal override bool NeedsSystemGlass(){return OwnRenderer;}
             internal override string Diagnose(IntPtr h){Diagnoses++;return Reason;}
-            internal override IntPtr Foreground(){return Open?Window:IntPtr.Zero;}
+            internal override IntPtr VisibleStart(){return Open?Window:IntPtr.Zero;}
             internal override bool CorrectClass(IntPtr h){return h==Window;}
             internal override bool Visible(IntPtr h){return Open && h==Window;}
             internal override bool IsStart(IntPtr h,uint pid){return h==Window && Recognized;}
@@ -62,8 +62,8 @@ namespace VantaGlass
                   !StartGlassHost.KnownImage(@"C:\Temp\StartMenuExperienceHost.exe") &&
                   !StartGlassHost.KnownImage(image+".old"),"exact Windows image");
             check(StartGlassHost.Incompatible(0,0)==null,"ordinary window");
-            check(StartGlassHost.Incompatible(0x00200000,0)!=null &&
-                  StartGlassHost.Incompatible(0x20,0)!=null &&
+            check(StartGlassHost.Incompatible(0x00200000,0)==null,"composed Start can try alpha");
+            check(StartGlassHost.Incompatible(0x20,0)!=null &&
                   StartGlassHost.Incompatible(0,0x20)!=null &&
                   StartGlassHost.Incompatible(0,0x40)!=null,"incompatible styles");
 
@@ -107,6 +107,15 @@ namespace VantaGlass
                     f.Open=true;f.Recognized=false;g.Preview(88);g.Tick();
                     check(!g.Verified && !g.Applied && StartGlassHost.ReadStyle(h)==original,"unknown owner");
                     f.Recognized=true;
+                    g.Stop();
+                    g.Resume(0);check(!g.Running,"ignore invalid saved opacity");
+                    f.Block="Conflict";g.Resume(80);check(!g.Running,"conflict blocks resume");f.Block=null;
+                    f.Open=false;g.Resume(80);ms+=31000;g.Tick();
+                    check(g.Running && !g.Previewing && !g.CanKeep && !g.Applied,"resume waits for Start");
+                    f.Open=true;g.Tick();check(g.Applied && real.Matches(h,204),"resume verified Start");
+                    f.Open=false;g.Tick();check(g.Running && !g.Applied && StartGlassHost.ReadStyle(h)==original,"resume releases hidden Start");
+                    f.Open=true;g.Tick();check(g.Applied && real.Matches(h,204),"repeat opening");
+                    g.Stop();g.Preview(88);
                     f.Block="Late conflict";g.Tick();
                     check(!g.Running && g.Status==f.Block && StartGlassHost.ReadStyle(h)==original,"late conflict");
                     f.Block=null;g.Preview(88);g.Tick();
@@ -159,6 +168,30 @@ namespace VantaGlass
                 check(StartGlassHost.ReadStyle(h)==original,"dispose restores style");
             }
             finally { DestroyWindow(h); }
+            var local=new Options{SavedStartOpacity=80};
+            local.Validate();
+            check(local.SavedStartOpacity==80,"valid remembered preference");
+            check(!Look.Capture(local).Encode().Contains("SavedStartOpacity"),"Start choice stays local");
+            foreach(int invalid in new[]{-1,74,100}){
+                local.SavedStartOpacity=invalid;local.Validate();
+                check(local.SavedStartOpacity==0,"invalid preference "+invalid);
+            }
+            string previous=Store.Root;
+            string temp=Path.Combine(Path.GetTempPath(),"VantaGlass-start-"+Guid.NewGuid().ToString("N"));
+            try{
+                Store.Root=temp;
+                Store.Save(new Options{SavedStartOpacity=88});
+                check(Store.Load().SavedStartOpacity==88,"saved Start survives restart");
+                Store.Save(new Options());
+                check(Store.Load().SavedStartOpacity==0,"forget survives restart");
+            }finally{
+                Store.Root=previous;
+                if(Directory.Exists(temp)){
+                    File.Delete(Path.Combine(temp,"settings.json"));
+                    File.Delete(Path.Combine(temp,"settings.json.bak"));
+                    Directory.Delete(temp);
+                }
+            }
             return count;
         }
     }

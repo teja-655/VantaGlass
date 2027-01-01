@@ -1,4 +1,4 @@
-# Optional shell frames in VantaGlass 2.5.0
+# Optional shell frames in VantaGlass 2.6.0
 
 **Leave Shell styles off for a single Windows bar with no extra outline.** Use [Live styles](WINDOWS.md#live-styles) for real Explorer corners or auto-hide notches. Use [Colors & glass](WINDOWS.md#colors--glass) for the Windows taskbar and Start finish, or [Explorer taskbar material](WINDOWS.md#taskbar-material) for a 20-second trial of Clear, Frost or Tint on the bar itself. These controls work in VantaGlass without a separate styling utility.
 

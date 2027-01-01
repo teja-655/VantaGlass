@@ -7,8 +7,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace VantaGlass
 {
-    // Session-only trial on the foreground Windows Start menu. No new windows,
-    // hooks, saved Start settings or replacement surfaces. Readback confirms a
+    // Apply to a single verified, visible Start menu. No new windows,
+    // hooks or replacement surfaces. Readback confirms a
     // Windows attribute, not the pixels drawn by the Windows compositor.
     internal sealed class StartGlass : IDisposable
     {
@@ -32,7 +32,7 @@ namespace VantaGlass
         internal bool SystemGlassOnly {get;private set;}
         internal bool CheckRenderer()
         {
-            if(!Running)SystemGlassOnly=host.UsesOwnRenderer();
+            if(!Running)SystemGlassOnly=host.NeedsSystemGlass();
             return SystemGlassOnly;
         }
 
@@ -76,6 +76,17 @@ namespace VantaGlass
             return Status;
         }
 
+        // Only an explicit local choice can resume a previously tested effect.
+        // Each new Start window is still checked before applying any style.
+        internal string Resume(int percent)
+        {
+            if(Running || disposed)return Status;
+            Preview(percent);
+            if(!Previewing)return Status;
+            deadline=0;
+            return Status="Ready for Start at "+Opacity+"% opacity. Stop to forget this setting.";
+        }
+
         internal string Stop(){return Finish("Start opacity is off.");}
         public void Dispose()
         {
@@ -98,7 +109,7 @@ namespace VantaGlass
             nextDiagnostic=now()+1000;
             string reason=host.Diagnose(foreground);
             if(reason!=null){
-                if(host.UsesOwnRenderer()){
+                if(host.NeedsSystemGlass()){
                     SystemGlassOnly=true;
                     Finish(StartGlassHost.SystemGlass);
                 }else Status=declined=reason;
@@ -148,10 +159,10 @@ namespace VantaGlass
             try {
                 if(!armed){Stop();return;}
                 if(Previewing && Seconds==0){
-                    Finish(Verified?"Start preview ended.":declined??"No foreground Start menu appeared during the trial.");
+                    Finish(Verified?"Start preview ended.":declined??"No eligible Start menu appeared during the trial.");
                     return;
                 }
-                IntPtr h=host.Foreground();
+                IntPtr h=host.VisibleStart();
                 if(target!=IntPtr.Zero){
                     if(!SameWindow()){Finish("Start restarted. Preview again to apply to the new menu.");return;}
                     if(h==target && host.Visible(h)){
@@ -174,17 +185,17 @@ namespace VantaGlass
                 if(conflict!=null){Finish(conflict);return;}
                 uint style=StartGlassHost.ReadStyle(h);
                 string blocked=StartGlassHost.Incompatible(style,StartGlassHost.ReadClassStyle(h));
-                if(blocked!=null){SystemGlassOnly=(style&0x00200000)!=0;Finish(blocked);return;}
+                if(blocked!=null){SystemGlassOnly=(StartGlassHost.ReadClassStyle(h)&0x60)!=0;Finish(blocked);return;}
                 uint check;
-                if(!host.Visible(h) || h!=host.Foreground() ||
+                if(!host.Visible(h) || h!=host.VisibleStart() ||
                     tid!=StartGlassHost.WindowThread(h,out check) || owner!=check ||
-                    StartGlassHost.ReadStyle(h)!=style || (Previewing && Seconds==0))return;
+                    !host.IsStart(h,owner) || StartGlassHost.ReadStyle(h)!=style || (Previewing && Seconds==0))return;
 
                 // Save the lease immediately after the successful style write,
                 // before the alpha call or any other operation that may fail.
                 host.WriteStyle(h,style|StartGlassHost.Layered);
                 target=h;pid=owner;thread=tid;
-                if(!SameWindow() || h!=host.Foreground() || !host.Visible(h) ||
+                if(!SameWindow() || h!=host.VisibleStart() || !host.Visible(h) ||
                     StartGlassHost.ReadStyle(h)!=(style|StartGlassHost.Layered) ||
                     !host.SetAlpha(h,alpha) || !SameWindow()){
                     Finish("Windows did not confirm Start opacity. Preview stopped.");
@@ -256,7 +267,27 @@ namespace VantaGlass
             return String.Equals(expected,path,StringComparison.OrdinalIgnoreCase);
         }
 
-        internal virtual IntPtr Foreground(){return GetForegroundWindow();}
+        // On recent builds Search can have keyboard focus while the real Start
+        // panel is open. Never target Search. Check window class, visibility,
+        // bounds, ownership, session and executable, and reject ambiguity.
+        internal virtual IntPtr VisibleStart()
+        {
+            IntPtr visible=IntPtr.Zero;
+            foreach(string type in Classes){
+                IntPtr h=IntPtr.Zero;
+                for(int i=0;i<64;i++){
+                    h=FindWindowEx(IntPtr.Zero,h,type,null);
+                    if(h==IntPtr.Zero)break;
+                    if(i==63)throw new InvalidOperationException("Could not verify a single Start menu.");
+                    if(!IsWindowVisible(h) || IsIconic(h))continue;
+                    uint owner;
+                    if(WindowThread(h,out owner)==0 || !Visible(h) || !IsStart(h,owner))continue;
+                    if(visible!=IntPtr.Zero)throw new InvalidOperationException("Several Start panels are visible.");
+                    visible=h;
+                }
+            }
+            return visible;
+        }
         static string ClassName(IntPtr h)
         {
             var name=new StringBuilder(128);
@@ -265,8 +296,8 @@ namespace VantaGlass
         internal virtual bool CorrectClass(IntPtr h){return KnownClass(ClassName(h));}
         // Read-only capability check. A hidden Start host is useful for choosing
         // controls, but never establishes eligibility for a window style write.
-        internal const string SystemGlass="This version of Start draws its own background. Use a Windows glass finish.";
-        internal virtual bool UsesOwnRenderer()
+        internal const string SystemGlass="Start does not support opacity on this window. Use a Windows glass finish.";
+        internal virtual bool NeedsSystemGlass()
         {
             try {
                 foreach(string type in Classes){
@@ -276,10 +307,10 @@ namespace VantaGlass
                         if(h==IntPtr.Zero)break;
                         uint owner;
                         if(WindowThread(h,out owner)==0 || !IsStart(h,owner))continue;
-                        if((ReadStyle(h)&0x00200000)!=0)return true;
+                        if((ReadClassStyle(h)&0x60)!=0)return true;
                     }
                 }
-            }catch(Exception){ /* Let the guarded foreground trial do its own checks. */ }
+            }catch(Exception){ /* Let the visible-window trial do its own checks. */ }
             return false;
         }
         internal virtual bool Visible(IntPtr h)
@@ -298,12 +329,13 @@ namespace VantaGlass
             return cloak==0?null:"Windows has cloaked the Start window.";
         }
 
-        // Only a diagnosis. Never give a non-foreground HWND to the write path.
+        // Only a diagnosis. This path never supplies a handle for style changes.
         // While waiting for a first trial, check for an actual visible Start
         // window behind a different foreground surface at most once per second.
         // No titles, user paths, other window contents or identities are logged.
-        internal virtual string Diagnose(IntPtr foreground)
+        internal virtual string Diagnose(IntPtr candidate)
         {
+            IntPtr foreground=GetForegroundWindow();
             uint activePid=0;
             if(foreground!=IntPtr.Zero)WindowThread(foreground,out activePid);
             var processes=Process.GetProcessesByName("StartMenuExperienceHost");
@@ -355,7 +387,8 @@ namespace VantaGlass
         internal static string Incompatible(uint style,uint classStyle)
         {
             if((style&Layered)!=0)return "Start already uses layered rendering. Its opacity was left alone.";
-            if((style&0x00200000)!=0)return SystemGlass;
+            // Preserve WS_EX_NOREDIRECTIONBITMAP. It describes where the
+            // app renders, and does not exclude a whole-window alpha trial.
             if((style&0x20)!=0 || (classStyle&0x60)!=0)
                 return "This Start window is incompatible with whole-window opacity.";
             return null;

@@ -1,6 +1,6 @@
-# VantaGlass 2.5.0 · A practical desktop guide
+# VantaGlass 2.6.0 · A practical desktop guide
 
-**[Download the Windows EXE](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe)** · [Verify your download](#download-and-check-the-app) · [Desktop setup](DESKTOP.md) · [Browser wallpapers](#browser-wallpapers) · [Dashboard](#dashboard) · [Transfer a desktop](#move-a-desktop-to-another-pc) · [Restore Windows](#restore-windows-or-remove-vantaglass) · [Edit the source](#edit-the-source)
+**[Download the Windows EXE](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe)** · [Verify your download](#download-and-check-the-app) · [Desktop setup](DESKTOP.md) · [Browser wallpapers](#browser-wallpapers) · [Dashboard](#dashboard) · [Transfer a desktop](#move-a-desktop-to-another-pc) · [Restore Windows](#restore-windows-or-remove-vantaglass) · [Edit the source](#edit-the-source)
 
 VantaGlass runs its own wallpaper player, glass clock, island and dashboard. On a new Windows 11 x64 PC, put the EXE in a folder you plan to keep, open it, and choose **Desktop setup → Start desktop**. No separate wallpaper utility is required. If another player is running, exit that player from its tray menu first.
 
@@ -8,7 +8,7 @@ VantaGlass runs its own wallpaper player, glass clock, island and dashboard. On 
 
 With fresh settings, **Midnight Sakura** runs from 07:00 to 20:00 and **Crimson Eclipse** runs overnight. Minimize the studio to see the desktop. The clock and island start with it. The extra dock and shell frames start off. Select **Dashboard** for the compact controls, or **Taskbar & Start** to preview changes to the real Windows surfaces.
 
-Opening a second copy can bring an older version to the front. If the sidebar does not show **2.5.0**, [exit the old copy](#update-an-older-copy) and open the new file again.
+Opening a second copy can bring an older version to the front. If the sidebar does not show **2.6.0**, [exit the old copy](#update-an-older-copy) and open the new file again.
 
 The screenshots use demonstration data. A preview shows a design. For the checks actually run on this release and the remaining limitations, read the [test report](TEST-REPORT.md) and [control checks](control-checks.md). See [Windows integration](WINDOWS.md) for the Windows-specific controls and compatibility notes.
 
@@ -24,12 +24,12 @@ Some parts still depend on Windows. Explorer hosts the desktop. Windows supplies
 
 ## Download and check the app
 
-Use Windows 11 x64 with .NET Framework 4.8. Choose **one** download from the [2.5.0 release](https://github.com/teja-655/VantaGlass/releases/tag/v2.5.0). Both packages have the same features. The browser scenes use the Windows WebView2 runtime. The local pictures and movies work independently of the browser.
+Use Windows 11 x64 with .NET Framework 4.8. Choose **one** download from the [2.6.0 release](https://github.com/teja-655/VantaGlass/releases/tag/v2.6.0). Choose the standalone EXE if you want to [export a Windows screen saver](#optional-windows-screen-saver). The browser scenes use the Windows WebView2 runtime. The local pictures and movies work independently of the browser.
 
 | Download | How to start | SHA-256 |
 | --- | --- | --- |
-| [Single EXE](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe) | Save the file in a permanent folder and run it. The app prepares its included media and looks under `%LOCALAPPDATA%\VantaGlass\Bundled\2.5.0`. | [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe.sha256) |
-| [Portable ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.zip) | Select **Extract All**, then open `VantaGlass.exe` in the extracted folder. Keep `media` and `looks` beside it. The ZIP also includes the guides. | [ZIP checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.zip.sha256) |
+| [Single EXE](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe) | Save the file in a permanent folder and run it. The app prepares its included media and looks under `%LOCALAPPDATA%\VantaGlass\Bundled\2.6.0`. | [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe.sha256) |
+| [Portable ZIP](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.zip) | Select **Extract All**, then open `VantaGlass.exe` in the extracted folder. Keep `media` and `looks` beside it. The ZIP also includes the guides. | [ZIP checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.zip.sha256) |
 
 The automatic GitHub **Source code** downloads are for [building the app](#edit-the-source). You can run the release without Git or a compiler.
 
@@ -37,7 +37,7 @@ To verify the file, download its matching checksum into the same folder. In File
 
 ~~~powershell
 & {
-    $file = 'VantaGlass-2.5.0-win-x64.exe'
+    $file = 'VantaGlass-2.6.0-win-x64.exe'
     $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
     $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash
     if ($expected -notmatch '^[0-9a-fA-F]{64}$' -or $actual -ne $expected) {
@@ -239,6 +239,8 @@ Use [Live styles](WINDOWS.md#live-styles) for a timed taskbar shape, Windows Sta
 
 This editor has 15 Windows preferences and can run with the desktop off. Try **Taskbar → Taskbar size → Small** on a supported horizontal taskbar. Use **Colors & glass → Dark glass** to stage a dark Start menu and taskbar with Windows transparency. **Match scene** uses the current poster to suggest one of six finishes. It leaves other layout drafts intact. Windows controls the final amount of blur and opacity.
 
+For a more transparent Start menu, open **Start menu** and choose **80%** or **88%**. Select **Try Start 30 s**, open Windows Start and check the result. Close it and select **Remember** before the timer expires to use the effect on future launches. **Keep opacity** lasts for the current session. **Stop opacity** forgets the choice. The whole menu fades, including text and icons. See [Windows controls](WINDOWS.md#start-menu-glass) for alternatives.
+
 ![Colors and glass editor with six Windows finishes and Match scene](finishes.png)
 
 For the bar alone, open **Taskbar → Explorer taskbar material**. Pick **Clear**, **Frost** or **Tint**. Try **Tint → Crimson**, then adjust **Tint intensity**. Choose **Try 20 s** to inspect the actual taskbar. **End test** returns to the previous material. **Save material** stores the choice for use while the VantaGlass desktop runs. To stop requesting it, choose **Windows → Save material** in that panel. Explorer can ignore or redraw a material. For more details, read [Windows controls](WINDOWS.md).
@@ -274,14 +276,44 @@ Open [**Mouse pointers**](pointers.png) and preview a pack. Choose a color and s
 
 ### Standby and the Windows lock screen
 
-1. In **Lock & standby**, select **Follow** for the active scene or **Fixed** and pick a video such as Crimson Eclipse. Turn on **Play video scenes**, choose None, Embers, Snow or Fireflies and select **Preview full screen**. Move the pointer or press a key to return. AC-only mode and battery pause stop motion.
-2. To use a moment from a video on Windows, choose **Choose frame** and drag the slider. Wait for the timestamp and image to load. **Use this frame** asks before setting the Windows picture. Successful application disables automatic picture sync so the selected frame stays in place. The standby clock and particles are separate from the photo.
-3. For a rotating selection, choose **Export slideshow** and a destination. The app creates a new folder with 12 JPEG files from across the video. Use **Open folder** to check them. Keep that folder on the PC.
-4. Turn off picture sync, select **Lock screen settings** and select **Slideshow** under Personalize your lock screen. Add the exported folder. Windows controls cropping, duration and sign-in. To reverse this, switch back to your preferred picture or Spotlight. [Microsoft lock screen options](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-lock-screen-in-windows).
+Use **Lock & standby** to pick what moves before lock and which pictures Windows can show after lock. **Press Win+L to secure the computer.** Standby and the optional screen saver run in a signed-in session. Neither locks the PC itself. Windows manages lock, sleep, sign-in and any policy restrictions.
 
-Open [**Lock & standby**](lock.png). Choose a fixed scene or follow the active wallpaper. Adjust dimming, clock layout, size and the time, date and battery indicators. Use **Try standby** to inspect the full-screen scene before setting an idle interval.
+| Goal | Tab | First action |
+| --- | --- | --- |
+| Watch the background and clock move | **Standby** | Select **Play here** for a silent 30-second preview. |
+| Use changing pictures while Windows is locked | **Windows lock screen** | Choose **Follow scene**, then add the album to Windows once. |
+| Show one cover or a favorite video frame | **Windows lock screen** | Choose **Set lock image** or **Choose frame**. |
+| Let Windows start the animation after inactivity | **Screen saver** | Export the optional saver from the standalone EXE. |
 
-**Standby is decorative. Press Win+L when you need to secure the computer.** Windows manages locking, sleep and sign-in. VantaGlass can request a still cover for the Windows lock picture with separate confirmation. **Sync the Windows picture** updates it when the selected source changes while the desktop runs. Turning sync off stops future updates. The last picture remains until you change it in Windows.
+#### Preview motion
+
+1. In [**Standby**](lock.png), choose **Follow** for the active scene or **Fixed** for a single scene such as Crimson Eclipse. During folder playback, Follow uses the normal schedule.
+2. Enable **Play video scenes** for a silent loop. A photo can move visually with **Embers**, **Snow** or **Fireflies**. Choose **None** to remove the effect. Set the clock layout, size, dimming, time, date and battery indicators.
+3. **Play here** becomes **Stop preview** during playback. The button needs an available video or an atmosphere. If motion is paused, check **Play only on AC** and the battery policy. Try **Full screen** for the full-size version. Move the pointer or press a key to return.
+4. To use the app’s timer, choose **Open after inactivity** and run **Start desktop**. Leave it **Off** if you use the Windows screen saver timer.
+
+#### Follow the scene on the Windows lock screen
+
+![Windows lock screen tab with the automatic album and still image controls](album.png)
+
+1. In **Windows lock screen → Automatic lock slideshow**, select **Follow scene** and confirm. This disables automatic still-picture sync. The app writes pictures under `%LOCALAPPDATA%\VantaGlass\LockAlbum`. It leaves the Windows slideshow setting unchanged.
+2. Wait for the album to finish. Choose **Open album** to inspect it. Use **Windows slideshow** to open Windows Settings. Under **Personalize your lock screen**, choose **Slideshow** and add the **LockAlbum** folder. Windows controls image order, timing, cropping and when it picks up changes. [Microsoft lock screen options](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-lock-screen-in-windows).
+3. Keep VantaGlass running, including in the tray, to update the folder when the source changes. A video supplies 12 stills, or six when generated on battery with **Half** selected. A photo supplies three crops. **Pause** on battery and **Play only on AC** defer generation until AC power returns. **Refresh album** rebuilds the current selection. After a power change, VantaGlass waits 20 seconds for the power source to settle before rebuilding a different frame count.
+4. Browser scenes are excluded. Imported local scenes require **Allow imports**. This covers current and future imports. Anyone at the lock screen could see these pictures. **Exclude imports** prevents new private pictures from being added. For a public replacement, select a bundled scene and refresh the album.
+5. **Stop updates** leaves the existing pictures on disk. To stop Windows showing them, remove that folder from the Windows slideshow or select another picture or Windows Spotlight. Keep personal files outside the managed folder. Updates stop if an unrecognized or modified file is found.
+
+#### Pick a picture or export a one-time slideshow
+
+- **Set lock image** asks before applying the cover. **Sync the Windows picture** follows source changes while the desktop runs and switches off album updates. Turning off sync leaves the last picture in Windows.
+- To choose a specific moment, stop automatic album updates, select a video and open **Choose frame**. Drag the slider, wait for the image to load and select **Use this frame**. Confirm the change. Success switches off automatic still-picture sync. Standby text and effects stay out of the image.
+- To keep a separate set of pictures, choose **Choose frame → Export slideshow** and a destination. The app creates a new folder with 12 JPEGs. Use **Open folder** to check them, turn off picture sync and add the folder to the Windows slideshow. A one-time export stays the same when scenes switch.
+
+#### Optional Windows screen saver
+
+1. Open the standalone EXE and set up **Standby**. In **Screen saver**, choose **Save VantaGlass.scr**. Review the confirmation. Save it in an existing folder on a fixed local drive without folder links. Keep the suggested name. The app declines to overwrite an existing file.
+2. The `.scr` is an executable copy of this build with its bundled media. Exporting it leaves Windows settings alone. Keep it in a permanent location. To use it, right-click your own exported file, choose **Show more options** if needed, then **Install**. Review the Windows screen saver selection and wait time. Use **Preview** for a full-screen test. The small thumbnail stays blank. [Windows screen saver settings](https://support.microsoft.com/en-us/windows/experience/configure-a-screen-saver-in-windows).
+3. At each launch the saver reads this Windows account’s saved scene and clock preferences. It runs on the primary display using the fixed scene or the saved schedule at launch. It cannot continue the running player’s exact playlist position. Unavailable or unsupported sources can fall back to Sakura Crossing. Use **Edit standby** to change the appearance.
+4. Before removing or replacing the exported file, select a different saver or **None** in Windows. An update to the main EXE leaves the exported copy on its original version.
 
 ## Keep the setup after a restart
 
@@ -296,7 +328,7 @@ A **desktop pack** transfers the two scheduled scenes and your chosen appearance
 1. Check both slots in **Schedule**. Export uses those two slots, even if a different scene is playing temporarily. Choose video or picture scenes first. Websites and web canvases stay on the original PC.
 2. Choose **Desktop setup → Export desktop**. Pick a location for a `.vglasspack` file. Bundled scenes travel by name. If a slot uses local media, the app asks before including the original media and any video posters. Review your permission to share the images, video, audio and embedded metadata. Each picture may be up to 32 MiB and each video up to 256 MiB.
 3. Transfer the pack privately with the VantaGlass EXE or ZIP. On the other PC, open **Desktop setup → Import desktop**, choose the pack, and review the scenes and times. The integrity check detects file damage. Only open a pack from a trusted source.
-4. Confirm to load the schedule, clock appearance, island design and selected visual and power settings. Import clears manual scene overrides, folder rotation, playlist mode and Windows theme switching. Local media is saved under `%LOCALAPPDATA%\VantaGlass\Packs`. An active player can change scenes immediately. If lock picture sync is active, it can also change the lock picture.
+4. Confirm to load the schedule, clock appearance, island design and selected visual and power settings. Import clears manual scene overrides, folder rotation, playlist mode and Windows theme switching. Local media is saved under `%LOCALAPPDATA%\VantaGlass\Packs`. An active player can change scenes immediately. If lock picture sync or album updates are active, importing can also change the pictures displayed while locked.
 5. If playback is off, choose **Start desktop**. Check the clock position on the new screen. The pack preserves its anchor and resets absolute coordinates. Configure the new PC’s start-at-sign-in choice, app pins, pointer changes, Windows appearance and dashboard separately.
 
 ### Share a look or make a private backup
@@ -333,7 +365,7 @@ For a private backup, exit the app, then copy `%LOCALAPPDATA%\VantaGlass` and an
 
 ## Restore Windows or remove VantaGlass
 
-1. Turn off **Start at sign-in**, **Apply with desktop** and any lock-picture sync you enabled.
+1. Turn off **Start at sign-in**, **Apply with desktop** and any lock-picture sync you enabled. Choose **Stop updates** if you started an automatic album. Switch Windows away from that slideshow and any exported VantaGlass screen saver before removing the files.
 2. In **Taskbar & Start → Taskbar**, choose **Windows → Save material** if you saved a material for Explorer’s taskbar.
 3. In **Shell styles**, select **Stop styles**. In **Mouse pointers**, choose **Restore**. In **Taskbar & Start**, use **Undo** for Windows changes you want to reverse. Restore any other Windows preferences you set manually, including a prior lock picture or pointer scheme.
 4. Choose **Stop desktop** if active, then disable **Clock only** if the independent clock remains. Use **Exit and restore** in the tray or Settings.
@@ -341,13 +373,13 @@ For a private backup, exit the app, then copy `%LOCALAPPDATA%\VantaGlass` and an
 
 ## Edit the source
 
-Download and extract the [v2.5.0 source ZIP](https://github.com/teja-655/VantaGlass/archive/refs/tags/v2.5.0.zip) or check out the [tagged source](https://github.com/teja-655/VantaGlass/tree/v2.5.0). Open PowerShell in the directory containing `build.ps1`. Keep the source, tests, scenes and looks together. Use the x64 .NET Framework compiler and Windows metadata installed with Windows. On the first build, `src/WebViewBuild.ps1` downloads the pinned Microsoft WebView2 SDK package from NuGet and verifies its SHA-256 before extracting the build references. The release bundles the managed SDK, x64 loader and SDK license. If script execution is managed by your organization, use its approved build process.
+Download and extract the [v2.6.0 source ZIP](https://github.com/teja-655/VantaGlass/archive/refs/tags/v2.6.0.zip) or check out the [tagged source](https://github.com/teja-655/VantaGlass/tree/v2.6.0). Open PowerShell in the directory containing `build.ps1`. Keep the source, tests, scenes and looks together. Use the x64 .NET Framework compiler and Windows metadata installed with Windows. On the first build, `src/WebViewBuild.ps1` downloads the pinned Microsoft WebView2 SDK package from NuGet and verifies its SHA-256 before extracting the build references. The release bundles the managed SDK, x64 loader and SDK license. If script execution is managed by your organization, use its approved build process.
 
 ~~~powershell
 .\build.ps1 -Test
-.\build\2.5.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
-.\build\VantaGlass-2.5.0-win-x64.exe --test-standalone | Out-Host
-.\build\VantaGlass-2.5.0-win-x64.exe --test-web | Out-Host
+.\build\2.6.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
+.\build\VantaGlass-2.6.0-win-x64.exe --test-standalone | Out-Host
+.\build\VantaGlass-2.6.0-win-x64.exe --test-web | Out-Host
 .\build.ps1 -Preview
 .\build.ps1 -Package
 ~~~
@@ -371,15 +403,16 @@ Download and extract the [v2.5.0 source ZIP](https://github.com/teja-655/VantaGl
 | `src/FolderRotation.cs` | Folder selection, file filtering, posters, changes and rotation timing. |
 | `src/SurfaceStudio.cs`, `src/SurfaceArt.cs` and `src/SurfaceHost.cs` | Frame editor, drawing routines and placement over supported Windows surfaces. |
 | `src/NativeShellStudio.cs`, `src/NativeTaskbarShape.cs`, `src/StartGlass.cs` | Live trials, compatible Start controls and recovery. |
-| `src/LockStandby.cs`, `src/LockFrameStudio.cs`, `src/LockFrames.cs` | Standby video, particles, lock pictures and slideshow export. |
+| `src/LockStandby.cs`, `src/StandbyPreview.cs`, `src/WindowsScreenSaver.cs` | Pre-lock video, particles, motion preview and optional `.scr` export. |
+| `src/LockAlbum*.cs`, `src/LockFrameStudio.cs`, `src/LockFrames.cs` | Automatic album, lock pictures and one-time slideshow export. |
 | `src/WindowsStudio.cs`, `src/WindowsFinishes.cs` and `src/TaskbarMaterial.cs` | Windows preference previews, scene matching and Explorer material trials. See [Windows controls](WINDOWS.md) for recovery. |
-| `tests` and [the artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.5.0/artwork/README.md) | Diagnostics and the offline renderers for rebuilding the bundled loops and icon. |
+| `tests` and [the artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.6.0/artwork/README.md) | Diagnostics and the offline renderers for rebuilding the bundled loops and icon. |
 
 ### Try one small change
 
 1. Open `src/WidgetActions.cs` in a text editor and find `case "quote":`. The seven strings in `thoughts` correspond to Sunday through Saturday. Replace today's line inside its quotation marks and save the file as UTF-8.
 2. Close any running copy with **Exit and restore**. Run `.\build.ps1 -Test` from the source folder. Wait for the test result before continuing.
-3. Open `build\2.5.0\VantaGlass\VantaGlass.exe` and go to **Widgets → Personal → Thought of the day**. Check the preview for your line. The app uses your regular preferences, so you can inspect the sample without adding a widget.
+3. Open `build\2.6.0\VantaGlass\VantaGlass.exe` and go to **Widgets → Personal → Thought of the day**. Check the preview for your line. The app uses your regular preferences, so you can inspect the sample without adding a widget.
 4. Close the program before building again. Keep your changes in a separate working copy or a Git branch. If you publish them, include only the source and artwork you intend to share.
 
 The [code license](../LICENSE) and [artwork terms](../MEDIA.md) cover different material. If you distribute a custom version, review both and include only media you have permission to share.

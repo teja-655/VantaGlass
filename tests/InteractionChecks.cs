@@ -535,11 +535,18 @@ namespace VantaGlass
             TestClick("Off"); TestClick("Follow");
             TestAssert(LockScene.Id == Active.Id && o.IdleMinutes == 0, "follow source");
             TestToggle("Play video scenes", () => !o.StillLock);
+            TestClick("Windows lock screen");
             TestAssert(TestFind<Button>("Choose frame").IsEnabled == (LockScene.Video && LockScene.Available), "video-only frame picker");
+            TestAssert(!o.LockAlbumEnabled && !o.LockAlbumImports && !TestFind<Button>("Refresh album").IsEnabled,"lock album opt-in");
+            TestClick("Screen saver");
+            TestAssert(lockTab=="Screen saver" && TestFind<Button>("Save VantaGlass.scr")!=null,"screen saver export");
+            TestClick("Edit standby");
+            TestAssert(lockTab=="Standby" && !o.SyncLock && !o.LockAlbumEnabled,"standby editor restored");
             foreach (var effect in Options.Atmospheres)
             {
                 TestClick(effect);
                 TestAssert(o.StandbyAtmosphere == effect, "ambient effect " + effect);
+                if(effect!="None"){TestClick("Play here");TestAssert(stopMotion==null,"no live decoder in test studio");}
             }
             foreach (var face in new[] { "Classic", "Minimal", "Cinema", "Stack" })
             {
@@ -722,6 +729,17 @@ namespace VantaGlass
         bool testSystemStart;
         void TestNativeStudio()
         {
+            testSystemStart=true;
+            OpenNativeStudio();
+            TestClick("Compare glass");
+            TestClick("Try solid 30 s");
+            TestAssert(staged.Count==1 && staged[WindowsFinish.Glass]==0 && !compareGlass.IsEnabled,"isolated Windows comparison");
+            TestClick("Discard",Tools);
+            testSystemStart=false;
+            OpenStartGlass();
+            TestClick("Start opacity 80");
+            TestAssert(opacityDraft==80 && !TestFind<Button>("Remember").IsEnabled,"Start tab shares the guarded opacity controls");
+            TestClick("Try Start 30 s");
             OpenNativeStudio();
             TestPage(15);
             TestAssert(shellTab=="Live styles" && !TestFind<Button>("Keep shape").IsEnabled &&

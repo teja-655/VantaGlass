@@ -40,6 +40,7 @@ namespace VantaGlass
         public List<Scene> Imports=new List<Scene>();
         public List<WorkItem> Tasks=new List<WorkItem>();
         public List<string> Pins=new List<string>();
+        public int SavedStartOpacity;
         public void Validate()
         {
             if (StartDay<0 || StartDay>=StartNight || StartNight>1439 || WeekendDay<0 ||
@@ -49,6 +50,8 @@ namespace VantaGlass
             if(!ValidClockTint(TaskbarTint))TaskbarTint="Scene";
             if(!new[]{"Half","Pause","Normal"}.Contains(Battery)) Battery="Half";
             if(!new[]{"Auto","Ice","Rose","Amber","Pearl"}.Contains(Color)) Color="Auto";
+            if(SyncLock)LockAlbumEnabled=false;
+            if(SavedStartOpacity<75 || SavedStartOpacity>99)SavedStartOpacity=0;
             ValidateClock();
             ValidateIsland();
             ValidateWidgets();

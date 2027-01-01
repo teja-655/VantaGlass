@@ -68,7 +68,7 @@ namespace VantaGlass
                     finally
                     {
                         exporting = false;
-                        apply.IsEnabled = selected != null;
+                        apply.IsEnabled = selected != null && !o.LockAlbumEnabled;
                         seek.IsEnabled = export.IsEnabled = settings.IsEnabled = true;
                         open.IsEnabled = Directory.Exists(folder);
                         close.Content = "Close";
@@ -105,7 +105,8 @@ namespace VantaGlass
                     selected = frame;
                     image.Source = frame;
                     status.Text = frame.PixelWidth + " × " + frame.PixelHeight + "   ·   Still picture, without the standby clock.";
-                    apply.IsEnabled = true;
+                    apply.IsEnabled = !o.LockAlbumEnabled;
+                    if (o.LockAlbumEnabled) status.Text = "To set a single picture, stop album updates first.";
                 }
                 catch (Exception) { status.Text = "This frame could not be read. Try a different position or an H.264 MP4."; }
                 finally
@@ -146,6 +147,7 @@ namespace VantaGlass
             editor.Closed += delegate { closed = true; debounce.Stop(); cancel.Cancel(); cancel.Dispose(); };
             if (editor.ShowDialog() != true || selected == null || quitting) return;
             if (settingLock) { Say("Windows is already updating the lock picture. Please try again shortly."); return; }
+            if (o.LockAlbumEnabled) { Say("Turn off automatic slideshow updates before setting a single picture."); return; }
             if (!ConfirmLock("Set " + scene.Name + " at " + timestamp.Text + " as your Windows lock picture?" +
                 (o.SyncLock ? " This turns off automatic lock picture sync so this frame stays in place." : ""))) return;
             settingLock = true;

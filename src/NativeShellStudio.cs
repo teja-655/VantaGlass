@@ -18,7 +18,7 @@ namespace VantaGlass
         string shapeDraft="Rounded",shapeMessage="Choose a shape, then preview it on your taskbar.";
         int opacityDraft=88;
         TextBlock shapeReport,startReport;
-        Button tryShape,keepShape,stopShape,tryGlass,keepGlass,stopGlass;
+        Button tryShape,keepShape,stopShape,tryGlass,keepGlass,rememberGlass,stopGlass;
         FrameworkElement shapeOptions,opacityOptions;
 
         void StartNativeStyles()
@@ -28,9 +28,15 @@ namespace VantaGlass
             glassPulse.Tick+=delegate{
                 startGlass.Tick();
                 if(!startGlass.Running){glassPulse.Stop();Say(startGlass.Status);}
-                if(startGlass.SystemGlassOnly && page==15 && shellTab=="Live styles")Navigate(15,true);
+                if(startGlass.SystemGlassOnly && page==15 && (shellTab=="Live styles" || shellTab=="Start menu"))Navigate(15,true);
                 RefreshNativeStudio();
             };
+            if(o.SavedStartOpacity!=0 && shellProblem==""){
+                opacityDraft=o.SavedStartOpacity;
+                string saved=startGlass.Resume(opacityDraft);
+                if(startGlass.Running)glassPulse.Start();else Say(saved);
+                if(page==15)Navigate(15,true);
+            }
             string message=shapes.Recover();
             if(message!=null){shapeMessage=message;Say(message);RefreshNativeStudio();}
         }
@@ -53,7 +59,7 @@ namespace VantaGlass
             if(!startGlass.Running)glassPulse.Stop();
             shapeTrial.Reset();
             shapeMessage=shapes.Restore();
-            Say(shapeMessage+" "+menu);
+            if(SaveStartOpacity(0))Say(shapeMessage+" "+menu);
             RefreshNativeStudio();
         }
         int ShapeRemaining {get{return Math.Max(0,30-(int)shapeTrial.Elapsed.TotalSeconds);}}
@@ -84,16 +90,18 @@ namespace VantaGlass
         }
         void ChangeGlass(string action)
         {
-            if(test || previewActive)return;
+            if(test || previewActive || (action=="try" && o.SavedStartOpacity!=0))return;
             string message=action=="try"?startGlass.Preview(opacityDraft):
                 action=="keep"?startGlass.Keep():startGlass.Stop();
             if(startGlass.Running)glassPulse.Start();else glassPulse.Stop();
-            Say(message);
+            if(action!="stop" || SaveStartOpacity(0))Say(message);
             RefreshNativeStudio();
         }
         void RefreshNativeStudio()
         {
-            if(page!=15 || shellTab!="Live styles" || shapeReport==null)return;
+            if(page!=15)return;
+            if(shellTab=="Start menu"){RefreshStartControls();return;}
+            if(shellTab!="Live styles" || shapeReport==null)return;
             bool available=!previewActive && shellProblem=="";
             bool trial=shapeTrial.IsRunning;
             shapeOptions.IsEnabled=tryShape.IsEnabled=!shapes.Active && available;
@@ -101,12 +109,7 @@ namespace VantaGlass
             stopShape.IsEnabled=shapes.Active;
             shapeReport.Text=(trial?ShapeRemaining+" s   •   ":"")+shapeMessage;
             shapeReport.Foreground=Paint(trial?"#FFB8C4":mute);
-            if(startReport==null)return;
-            opacityOptions.IsEnabled=tryGlass.IsEnabled=!startGlass.Running && available;
-            keepGlass.IsEnabled=startGlass.CanKeep;
-            stopGlass.IsEnabled=startGlass.Running;
-            startReport.Text=(startGlass.Previewing?startGlass.Seconds+" s   •   ":"")+startGlass.Status;
-            startReport.Foreground=Paint(startGlass.Running?"#FFB8C4":mute);
+            RefreshStartControls();
         }
         void OpenNativeStudio()
         {
@@ -191,13 +194,13 @@ namespace VantaGlass
             var intro=NativeNote("Windows draws this Start menu separately. Choose a shared glass finish for Start and the taskbar. " +
                 "Review the draft on Colors & glass. Windows sets the blur strength and keeps text sharp.");
             var card=Stack(Pair(Text("Start menu glass",19,ink,true),Text("02    /    WINDOWS",11,red,true)),
-                Space(intro,0,5),Space(Pair(row,Btn("Check again",OpenNativeStudio)),0,15),
+                Space(intro,0,5),Space(Pair(row,Row(Btn("Check again",OpenNativeStudio),Space(Btn("Compare glass",OpenStartGlass),8))),0,15),
                 Space(NativeNote(palette.Report+"   ·   These finishes use Windows preferences. Preview before applying."),0,14));
             Body.Children.Add(Space(Box(card),0,0,0,12));
         }
         void NativeStudio()
         {
-            bool systemOnly=test?testSystemStart:startGlass.CheckRenderer();
+            bool systemOnly=test?testSystemStart:(startGlass.CheckRenderer() && o.SavedStartOpacity==0);
             WindowsHeader(systemOnly?"Reset live shape":"Restore both",ReleaseNativeStyles);
             WindowsHeader("Windows glass",OpenWindowsFinishes,true,true);
             var tabs=Row();AddWindowsTabs(tabs);
@@ -230,6 +233,9 @@ namespace VantaGlass
             startReport=NativeNote("");
             tryGlass=Btn("Try Start 30 s",()=>ChangeGlass("try"),true);
             keepGlass=Btn("Keep opacity",()=>ChangeGlass("keep"));
+            rememberGlass=Btn("Remember",RememberStart);
+            rememberGlass.ToolTip="Use this opacity every time VantaGlass opens. Stop opacity clears it.";
+            keepGlass.ToolTip="Keep only until VantaGlass exits.";
             stopGlass=Btn("Stop opacity",()=>ChangeGlass("stop"));
             var value=Text(opacityDraft+"%",19,"#FFB8C4",true);value.Width=65;
             var slider=new Slider{Minimum=75,Maximum=99,Value=opacityDraft,Width=346,TickFrequency=1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};
@@ -244,9 +250,9 @@ namespace VantaGlass
             opacityOptions=Pair(Row(value,Text("Clearer",12,mute),Space(slider,10,0,10),Text("Denser",12,mute)),presets);
             var menuCard=Stack(
                 Pair(Text("Start menu opacity",19,ink,true),Text("02    /    EXPERIMENTAL",11,red,true)),
-                Space(NativeNote("Select Try Start, then open Windows Start. This fades the whole menu, including text and icons. Some versions of Windows draw Start separately and only support Windows glass."),0,4),
+                Space(NativeNote("Try Start, then press the Windows key. Icons and text fade too. Keep opacity lasts this session. Remember reapplies on launch. Stop opacity clears both."),0,4),
                 Space(opacityOptions,0,14),
-                Space(Pair(Space(startReport,0,0,12),Row(tryGlass,Space(keepGlass,7),Space(stopGlass,7))),0,15));
+                Space(Pair(Space(startReport,0,0,12),Row(tryGlass,Space(keepGlass,7),Space(rememberGlass,7),Space(stopGlass,7))),0,15));
             Body.Children.Add(Space(Box(menuCard),0,0,0,12));
         }
         void MidnightCard(WindowsPalette palette,bool systemOnly)
@@ -259,7 +265,7 @@ namespace VantaGlass
             tile.Background=new LinearGradientBrush(Color.FromRgb(50,25,36),Color.FromRgb(24,24,35),10);
             Body.Children.Add(Space(tile,0,0,0,8));
             Body.Children.Add(Space(NativeNote(systemOnly?"Keep shape lasts until you restore or exit. Undo on Colors & glass reverses saved Windows changes.":
-                "Keep lasts until you restore or exit. Restore both releases the shape and opacity. Windows drafts are separate."),2));
+                "Restore both clears shape and saved opacity. Windows drafts are separate."),2));
         }
     }
 }

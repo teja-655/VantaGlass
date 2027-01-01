@@ -151,7 +151,7 @@ namespace VantaGlass
                     "Select a list of wallpapers and choose when to advance them.",
                     "Show live readings in a small desktop panel.",
                     "Choose how playback reacts to the foreground app.",
-                    "Try live effects for this session. Changes on the Windows tabs have separate preview and undo controls.",
+                    "Use Remember to restore Start opacity on launch. Windows preferences have separate preview and undo controls.",
                     "Optional frames add outlines. Windows finishes are in Taskbar & Start.",
                     "Start desktop follows your schedule. Play either scene to override it until the next switch."};
                 Say(hints[next]);

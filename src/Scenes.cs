@@ -16,6 +16,8 @@ namespace VantaGlass
         Button play;
         void EndPreview()
         {
+            var stop=stopMotion;stopMotion=null;
+            if(stop!=null)stop();
             if(preview!=null){
                 var old=preview;preview=null;
                 old.Stop();old.Close();

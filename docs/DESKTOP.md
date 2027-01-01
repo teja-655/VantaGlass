@@ -1,6 +1,6 @@
 # Your first VantaGlass desktop
 
-[Standalone download](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe) · [Release files](https://github.com/teja-655/VantaGlass/releases/tag/v2.5.0) · [User guide](GUIDE.md) · [Windows editor](WINDOWS.md) · [Test report](TEST-REPORT.md)
+[Standalone download](https://github.com/teja-655/VantaGlass/releases/download/v2.6.0/VantaGlass-2.6.0-win-x64.exe) · [Release files](https://github.com/teja-655/VantaGlass/releases/tag/v2.6.0) · [User guide](GUIDE.md) · [Windows editor](WINDOWS.md) · [Test report](TEST-REPORT.md)
 
 ## One file on a new PC
 
@@ -31,11 +31,11 @@ Open **Schedule** to change both items and their times or set separate weekend h
 
 On the source PC, open **Desktop setup → Export desktop**. Review both time slots. A folder, playlist, theme rule or temporary manual selection is separate from this pair. If custom local items are scheduled, VantaGlass asks before including the originals. Only share trusted media you have permission to distribute.
 
-On the destination PC, open the EXE, choose **Import desktop** and select the `.vglasspack` file. You can also drop that file on the studio. Review the summary before accepting. If your desktop is running, importing changes it immediately. Existing lock screen sync can follow a changed scene. Otherwise choose **Start desktop**. Keep a pack of your old pair if you want to switch back later.
+On the destination PC, open the EXE, choose **Import desktop** and select the `.vglasspack` file. You can also drop that file on the studio. Review the summary before accepting. If your desktop is running, importing changes it immediately. Existing lock picture sync or automatic slideshow updates can follow a changed scene. Otherwise choose **Start desktop**. Keep a pack of your old pair if you want to switch back later.
 
 | Included | Stays on each PC |
 | --- | --- |
-| Scheduled day and night scenes, hours and weekend times | Startup, system preferences, native materials, lock sync and pointer activation |
+| Scheduled day and night scenes, hours and weekend times | Startup, system preferences, native materials, lock sync, album, screen saver and pointer activation |
 | Named bundled scenes or approved original local media and posters | Browser addresses, folders, playlist queues, app paths, pins, documents and tasks |
 | Clock face, font, anchor, opacity, time format and scale | Exact screen coordinates, personal clock caption, private shortcuts and per-app exceptions |
 | Island appearance, named actions, power, motion and color settings | Device audio choices, active media, launcher layout and widget data |
@@ -45,6 +45,12 @@ Videos are limited to 256 MiB each and images to 32 MiB each. Video imports need
 ## Personalize Windows on the new computer
 
 Open **Taskbar & Start → Live styles** on the destination. Try a shape, or select **Draft Midnight Glass** for dark glass, centered icons and a compact Search button. These settings stay on the device. [Windows guide](WINDOWS.md#live-styles). To use a video on standby or export its pictures for Windows, follow the [lock screen steps](GUIDE.md#standby-and-the-windows-lock-screen).
+
+## Choose what appears when you step away
+
+- For motion before locking, open **Lock & standby → Standby** and choose **Play here** or **Full screen**. **Win+L** secures your computer.
+- For changing pictures while locked, open **Windows lock screen → Follow scene**. Once the pictures are ready, use **Windows slideshow** to add `%LOCALAPPDATA%\VantaGlass\LockAlbum` to Windows Slideshow. The folder follows your selected scene while VantaGlass runs. Imported scenes need separate permission.
+- For an optional Windows idle timer, the standalone EXE offers **Screen saver → Save VantaGlass.scr**. Review the [setup and removal steps](GUIDE.md#optional-windows-screen-saver).
 
 ## First things to check if you see a still
 

@@ -54,7 +54,7 @@
        <TextBlock Name="Status" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </StackPanel>
       <TextBlock Name="Engine" FontSize="12" Foreground="#AAA6B3" Margin="7,6,0,9" MaxHeight="49" TextWrapping="Wrap"/>
-      <TextBlock Margin="7,0,0,0" FontSize="11" Foreground="#9693A0">VantaGlass    /    2.5.0</TextBlock>
+      <TextBlock Margin="7,0,0,0" FontSize="11" Foreground="#9693A0">VantaGlass    /    2.6.0</TextBlock>
      </StackPanel>
     </Grid>
     <Grid Grid.Column="1">

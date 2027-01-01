@@ -11,7 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Forms=System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("2.5.0.0")]
+[assembly:System.Reflection.AssemblyVersion("2.6.0.0")]
 [assembly:System.Reflection.AssemblyTitle("VantaGlass")]
 [assembly:System.Reflection.AssemblyProduct("VantaGlass")]
 namespace VantaGlass
@@ -25,6 +25,7 @@ namespace VantaGlass
             try {
                 System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
                 var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
+                if(WindowsScreenSaver.IsSaver)return WindowsScreenSaver.Run(app,args);
                 if(testing)return BundledScenes.Test(args);
                 bool first,firstAtVersion;
                 using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\VantaGlass.Studio.1",out first)) {
@@ -115,7 +116,7 @@ namespace VantaGlass
                 if(quitting) return;
                 e.Cancel=true;
                 if(packBusy){Say("Finish transferring the desktop before closing.");return;}
-                if(shapes.Active || startGlass.Running || o.RunEdges || TryingEdges || TryingMaterial || previewActive || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
+                if(o.LockAlbumEnabled || shapes.Active || startGlass.Running || o.RunEdges || TryingEdges || TryingMaterial || previewActive || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
                 else Quit();
             };
             win.StateChanged+=delegate {if(win.WindowState==WindowState.Minimized)EndPreview();};
@@ -132,7 +133,7 @@ namespace VantaGlass
             menu.Items.Add("Action wheel",null,delegate{Command("wheel");});
             menu.Items.Add("Play / pause",null,delegate{Command("pause");});
             menu.Items.Add("Start / stop desktop",null,delegate{ToggleDesktop();});
-            menu.Items.Add("Restore taskbar shape and Start opacity",null,delegate{ReleaseNativeStyles();});
+            menu.Items.Add("Restore taskbar shape and Start effects",null,delegate{ReleaseNativeStyles();});
             menu.Items.Add("Stop shell styles",null,delegate{StopEdges();});
             menu.Items.Add("Exit and restore",null,delegate{Quit();});
             tray=new Forms.NotifyIcon {Text="VantaGlass",Icon=icon,ContextMenuStrip=menu,Visible=true};
@@ -143,7 +144,7 @@ namespace VantaGlass
                 background=false;
             }
             Navigate(styles?16:windows?15:17);
-            if(!background || (!o.Enabled&&!o.ClockOnly&&!o.RunEdges)) Open();
+            if(!background || (!o.LockAlbumEnabled&&!o.Enabled&&!o.ClockOnly&&!o.RunEdges&&o.SavedStartOpacity==0)) Open();
             RefreshDesktop();
             SurfaceBoot();
             if(blocked)Say("Another player is active. Exit it and select Start desktop. Your saved schedule is intact.");
@@ -173,7 +174,7 @@ namespace VantaGlass
         {
             if(quitting)return;
             quitting=true;
-            pulse.Stop();DisposeNativeStyles();CloseCommandDeck();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
+            pulse.Stop();DisposeNativeStyles();DisposeAlbum();CloseCommandDeck();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
             if(glow!=null)glow.Close();
             foreach(var p in extras)p.Dispose();
             otherAudio.Dispose();
@@ -272,6 +273,7 @@ namespace VantaGlass
             if(o.Enabled && o.ShowDock){dock=new AppDock(o,Command);dock.Show();}
             if(o.Enabled && o.PointerStartup && currentPointer!=PointerKey)ApplyPointer(true);
             else PointerEffects();
+            AlbumTick();
             UpdateStatus();
         }
         void RefreshClock()
@@ -303,6 +305,7 @@ namespace VantaGlass
                 if(page==0 || page==2 || page==9 || page==13 || page==11 || page==12 || page==17)Navigate(page,true);
             }
             if(o.FolderMode && ((o.Enabled && o.SyncLock) || page==9))UpdateLockSource(now,false);
+            AlbumTick();
             int done=o.Completed;o.UpdateDate(now);
             if(done!=o.Completed){Save();if(page==5)Navigate(5);}
             if(finish.HasValue) {
@@ -369,6 +372,7 @@ namespace VantaGlass
         }
         void Standby(Scene s)
         {
+            EndPreview();
             if(standby!=null){standby.Activate();return;}
             standby=new LiveStandby(s,o);
             standby.Closed+=delegate{standby=null;};
