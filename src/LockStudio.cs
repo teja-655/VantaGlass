@@ -30,6 +30,12 @@ namespace VantaGlass
             info.Width = 304;
             Body.Children.Add(Space(Box(Pair(sample, Space(info, 26, 0, 7))), 0, 0, 0, 12));
 
+            var chooseFrame = Btn("Choose frame", delegate { if (!test) EditLockFrames(scene); }, true);
+            chooseFrame.IsEnabled = scene.Video && scene.Available;
+            Setting("Windows lock picture & slideshow", chooseFrame.IsEnabled ?
+                "Choose a video frame or export 12 pictures for Windows Slideshow. Video runs only in standby." :
+                "Choose a local video to extract frames. For this scene, use the still image controls below.", chooseFrame);
+
             Setting("Scene source", o.FolderMode ? "Follow uses the schedule during folder playback." : "Choose one picture or video, or follow the active wallpaper.",
                 Choice(new[] { "Follow", "Fixed" }, o.LockSource, value => {
                     o.LockSource = value;
@@ -62,6 +68,8 @@ namespace VantaGlass
                     x => o.IdleMinutes = x == "Off" ? 0 : Int32.Parse(x)));
             Toggle("Play video scenes", "Silent loops follow your battery policy. Still images and unsupported videos use the cover.",
                 !o.StillLock, x => o.StillLock = !x);
+            Setting("Atmosphere", "Add motion over a photo or video in standby. Battery pause and AC-only mode stop all motion.",
+                Choice(Options.Atmospheres, o.StandbyAtmosphere, x => o.StandbyAtmosphere = x));
             Setting("Clock layout", "The clock follows your 12- or 24-hour preference.",
                 Choice(new[] { "Cinema", "Minimal", "Stack", "Classic" }, o.LockFace, x => o.LockFace = x));
             Track("Clock size", "Scales the time, date and battery together.", o.LockSize, 50, 200, 5, "%",
@@ -87,7 +95,7 @@ namespace VantaGlass
                     if (!test && ConfirmLock("Let VantaGlass update your Windows lock picture when the selected source changes?"))
                         o.SyncLock = true;
                 });
-            Setting("Windows Personalization", "Choose Spotlight or another lock picture in Windows.",
+            Setting("Windows Personalization", "To use exported pictures, turn sync off and choose Slideshow in Windows. Add the exported folder.",
                 Btn("Lock screen settings", delegate { if (!test) Process.Start("ms-settings:lockscreen"); }));
         }
     }

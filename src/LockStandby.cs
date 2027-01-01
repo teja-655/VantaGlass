@@ -1,10 +1,12 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -12,6 +14,102 @@ using Forms = System.Windows.Forms;
 
 namespace VantaGlass
 {
+    public sealed partial class Options
+    {
+        internal static readonly string[] Atmospheres = { "None", "Embers", "Snow", "Fireflies" };
+        string atmosphere = "None";
+        public string StandbyAtmosphere { get { return atmosphere; } set { atmosphere = Safe(value, Atmospheres); } }
+    }
+
+    // A fixed seed gives the editor a repeatable still. Only the visible standby
+    // window advances the positions. There is no animation timer in the editor.
+    internal sealed class StandbyParticles : FrameworkElement
+    {
+        struct Particle { internal double X, Y, Rate, Phase, Radius; }
+        readonly Particle[] points;
+        readonly bool snow, fireflies;
+        readonly Brush glow, core;
+        double seconds;
+
+        internal StandbyParticles(string kind, Color tint)
+        {
+            IsHitTestVisible = false;
+            ClipToBounds = true;
+            snow = kind == "Snow";
+            fireflies = kind == "Fireflies";
+            Color color = snow ? Color.FromRgb(200, 228, 255) :
+                fireflies ? ClockArt.Mix(tint, Color.FromRgb(255, 236, 148), .68) : Color.FromRgb(255, 101, 54);
+            glow = new RadialGradientBrush(Color.FromArgb(134, color.R, color.G, color.B),
+                Color.FromArgb(0, color.R, color.G, color.B));
+            glow.Freeze();
+            core = ClockArt.Brush(ClockArt.Mix(color, Colors.White, .43));
+            var generator = new Random(2679);
+            points = new Particle[fireflies ? 38 : 86];
+            for (int i = 0; i < points.Length; i++)
+                points[i] = new Particle { X = generator.NextDouble(), Y = generator.NextDouble(),
+                    Phase = generator.NextDouble() * 2 * Math.PI, Rate = .5 + generator.NextDouble(),
+                    Radius = .65 + 1.65 * generator.NextDouble() };
+        }
+
+        internal void Advance(double time) { seconds = time; InvalidateVisual(); }
+
+        protected override void OnRender(DrawingContext drawing)
+        {
+            double scale = Math.Min(ActualWidth / 1280, ActualHeight / 720);
+            if (scale <= 0) return;
+            foreach (var p in points)
+            {
+                double t = p.Rate * seconds, wave = t + p.Phase;
+                double y = fireflies ? .34 + p.Y * .64 + .034 * Math.Cos(wave * .6) :
+                    p.Y + t * (snow ? .034 : -.055);
+                y -= Math.Floor(y);
+                double x = p.X + Math.Sin(wave * .64) * (fireflies ? .038 : .015);
+                double fade = Math.Min(1, Math.Min(y, 1 - y) * 11);
+                if (!snow && !fireflies) fade *= .26 + y * .74;
+                double radius = p.Radius * scale;
+                var center = new Point(x * ActualWidth, y * ActualHeight);
+                drawing.PushOpacity(fade * (snow ? .65 : .57 + .39 * Math.Sin(wave * 1.7)));
+                double halo = radius * (fireflies ? 7 : snow ? 2.7 : 4);
+                drawing.DrawEllipse(glow, null, center, halo, halo);
+                drawing.DrawEllipse(core, null, center, radius * (snow || fireflies ? 1 : .64), radius);
+                drawing.Pop();
+            }
+        }
+    }
+
+    internal sealed class StandbyPlayback
+    {
+        int failures, waiting, stalled, healthy;
+        TimeSpan previous;
+        internal static double Rate(Options o, bool battery)
+        {
+            if (!battery) return 1;
+            if (o.OnlyPlugged || o.Battery == "Pause") return 0;
+            return o.Battery == "Half" ? .5 : 1;
+        }
+        internal void Reset() { failures = waiting = stalled = healthy = 0; previous = TimeSpan.Zero; }
+        internal bool Ready()
+        {
+            if (waiting > 0) { waiting--; return false; }
+            return failures < 4;
+        }
+        internal void Failed()
+        {
+            failures++;
+            waiting = failures == 1 ? 2 : failures == 2 ? 6 : 18;
+            previous = TimeSpan.Zero;
+            healthy = stalled = 0;
+        }
+        internal bool Stalled(TimeSpan position)
+        {
+            if (position == previous) return ++stalled >= 8;
+            previous = position;
+            stalled = 0;
+            if (++healthy >= 15) failures = 0;
+            return false;
+        }
+    }
+
     // The editor and the full-screen standby display use the same 16:9 layout.
     // These layers belong to the app and never replace Windows sign-in controls.
     internal sealed class StandbyArt : Grid
@@ -20,6 +118,7 @@ namespace VantaGlass
         readonly StackPanel group = new StackPanel();
         readonly TextBlock main, minutes, calendar, battery;
         readonly bool twentyFour, stack;
+        internal readonly StandbyParticles Particles;
 
         internal StandbyArt(Scene scene, Options options, Brush image)
         {
@@ -27,8 +126,13 @@ namespace VantaGlass
             UseLayoutRounding = false;
             Background = image;
             ClipToBounds = true;
-            Children.Add(shade);
             Color tint = ClockArt.Accent(options.Tint(scene));
+            if (options.StandbyAtmosphere != "None")
+            {
+                Particles = new StandbyParticles(options.StandbyAtmosphere, tint);
+                Children.Add(Particles);
+            }
+            Children.Add(shade);
             var signal = ClockArt.Brush(ClockArt.Mix(tint, Colors.White, .57));
             var accent = ClockArt.Brush(ClockArt.Mix(tint, Colors.White, .25));
             twentyFour = options.TwentyFour;
@@ -93,12 +197,16 @@ namespace VantaGlass
     internal sealed class LiveStandby : Window
     {
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background);
+        readonly DispatcherTimer motion = new DispatcherTimer(DispatcherPriority.Background);
+        readonly Stopwatch elapsed = new Stopwatch();
+        readonly StandbyPlayback playback = new StandbyPlayback();
         readonly Scene scene;
         readonly Options preferences;
         readonly StandbyArt art;
         MediaElement video;
         Point origin;
-        bool closed, unavailable, listening;
+        double rate, animationTime;
+        bool closed, listening;
 
         internal LiveStandby(Scene s, Options o)
         {
@@ -119,9 +227,11 @@ namespace VantaGlass
             art.Update(DateTime.Now, "");
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += Refresh;
+            motion.Tick += Animate;
             Loaded += delegate {
                 origin = Mouse.GetPosition(this);
                 SystemEvents.SessionSwitch += SessionChanged;
+                SystemEvents.PowerModeChanged += PowerChanged;
                 listening = true;
                 Refresh(null, EventArgs.Empty);
                 timer.Start();
@@ -130,7 +240,13 @@ namespace VantaGlass
                 closed = true;
                 timer.Stop();
                 timer.Tick -= Refresh;
-                if (listening) SystemEvents.SessionSwitch -= SessionChanged;
+                motion.Stop();
+                motion.Tick -= Animate;
+                if (listening)
+                {
+                    SystemEvents.SessionSwitch -= SessionChanged;
+                    SystemEvents.PowerModeChanged -= PowerChanged;
+                }
                 StopVideo();
             };
             Deactivated += delegate { if (IsLoaded) Dismiss(); };
@@ -171,6 +287,25 @@ namespace VantaGlass
 
         void Dismiss() { if (!closed) { closed = true; Close(); } }
 
+        void PowerChanged(object sender, PowerModeChangedEventArgs args)
+        {
+            if (args.Mode != PowerModes.Resume) return;
+            Dispatcher.BeginInvoke(new Action(delegate {
+                if (closed) return;
+                elapsed.Restart();
+                StopVideo();
+                playback.Reset();
+                Refresh(null, EventArgs.Empty);
+            }));
+        }
+
+        void Animate(object sender, EventArgs args)
+        {
+            animationTime += elapsed.Elapsed.TotalSeconds * rate;
+            elapsed.Restart();
+            art.Particles.Advance(animationTime);
+        }
+
         void Refresh(object sender, EventArgs e)
         {
             if (closed) return;
@@ -181,21 +316,48 @@ namespace VantaGlass
             bool battery = flags != Forms.BatteryChargeStatus.Unknown &&
                 (flags & Forms.BatteryChargeStatus.NoSystemBattery) == 0 && value >= 0 && value <= 1;
             string power = battery ? Math.Round(value * 100) + (onBattery ? "%   ·   Battery" : "%   ·   Plugged in") : "";
+            RefreshPower(onBattery, power);
+        }
+
+        // The media check can feed a power transition without touching the machine's power plan.
+        internal void RefreshPower(bool onBattery, string power)
+        {
+            if (closed) return;
             art.Update(DateTime.Now, power);
-            if (unavailable || preferences.StillLock || !scene.Video ||
-                (onBattery && preferences.Battery == "Pause"))
+            rate = StandbyPlayback.Rate(preferences, onBattery);
+            if (art.Particles != null)
             {
+                if (rate == 0) { motion.Stop(); elapsed.Reset(); }
+                else
+                {
+                    motion.Interval = TimeSpan.FromMilliseconds(onBattery ? 85 : 42);
+                    if (!motion.IsEnabled) { elapsed.Restart(); motion.Start(); }
+                }
+            }
+            if (preferences.StillLock || !scene.Video || rate == 0)
+            {
+                playback.Reset();
                 StopVideo();
                 return;
             }
-            if (video == null) StartVideo();
-            double rate = onBattery && preferences.Battery == "Half" ? .5 : 1;
-            if (video != null && video.SpeedRatio != rate) video.SpeedRatio = rate;
+            if (video == null && playback.Ready()) StartVideo();
+            try
+            {
+                if (video != null && video.SpeedRatio != rate) video.SpeedRatio = rate;
+                if (video != null && playback.Stalled(video.Position)) Recover();
+            }
+            catch (InvalidOperationException) { Recover(); }
+        }
+
+        void Recover()
+        {
+            playback.Failed();
+            StopVideo();
         }
 
         void StartVideo()
         {
-            if (!scene.Available) { unavailable = true; return; }
+            if (!scene.Available) { playback.Failed(); return; }
             try
             {
                 video = new MediaElement {
@@ -210,24 +372,27 @@ namespace VantaGlass
                 video.Source = new Uri(Path.GetFullPath(scene.Media), UriKind.Absolute);
                 video.Play();
             }
-            catch (Exception) { unavailable = true; StopVideo(); }
+            catch (Exception) { Recover(); }
         }
 
         void ShowFrame(object sender, RoutedEventArgs e)
         {
-            if (video != null && sender == video) video.Opacity = 1;
+            if (video == null || sender != video) return;
+            if (!video.HasVideo) { Recover(); return; }
+            video.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) {
+                BeginTime = TimeSpan.FromMilliseconds(120) });
         }
 
         void Loop(object sender, RoutedEventArgs e)
         {
             if (video == null || sender != video) return;
             try { video.Position = TimeSpan.Zero; video.Play(); }
-            catch (Exception) { unavailable = true; StopVideo(); }
+            catch (Exception) { Recover(); }
         }
 
         void Failed(object sender, ExceptionRoutedEventArgs e)
         {
-            if (sender == video) { unavailable = true; StopVideo(); }
+            if (sender == video) Recover();
         }
 
         void StopVideo()
@@ -238,7 +403,8 @@ namespace VantaGlass
             old.MediaOpened -= ShowFrame;
             old.MediaFailed -= Failed;
             old.MediaEnded -= Loop;
-            old.Close();
+            try { old.Close(); }
+            catch (InvalidOperationException) { /* Decoder has already closed after a media failure. */ }
             art.Children.Remove(old);
         }
     }

@@ -14,8 +14,8 @@ namespace VantaGlass
     {
         readonly Dictionary<string,int?> observed=new Dictionary<string,int?>();
         readonly Dictionary<string,int> staged=new Dictionary<string,int>();
-        readonly string[] shellTabs={"Taskbar","Start menu","Colors & glass"};
-        string shellTab="Taskbar";
+        readonly string[] shellTabs={"Live styles","Taskbar","Start menu","Colors & glass"};
+        string shellTab="Live styles";
         ShellChanges changes;
         DateTime previewEnd;
         TextBlock previewTime;
@@ -99,6 +99,7 @@ namespace VantaGlass
         void StartWindows(bool apply)
         {
             if(TryingMaterial){Say("End the taskbar material test before applying Windows settings.");return;}
+            if(!CanChangeWindows())return;
             if(test || previewActive || shellProblem!="")return;
             var plan=WindowsPlan();
             if(plan.Count==0){Say("Select an option to stage a change.");return;}
@@ -127,7 +128,7 @@ namespace VantaGlass
         }
         void RestoreWindows(bool preview)
         {
-            if(test || changes==null)return;
+            if(test || changes==null || (!preview && !CanChangeWindows()))return;
             try {AfterWindows(changes.Restore(preview));}
             catch(Exception e){AfterWindows(e.Message);}
         }
@@ -274,6 +275,7 @@ namespace VantaGlass
         {
             if(observed.Count==0 || (!previewActive && staged.Count==0))ObserveWindows();
             previewTime=null;
+            if(shellTab=="Live styles" && !previewActive){NativeStudio();return;}
             bool ready=shellProblem=="" && staged.Count>0;
             if(previewActive){
                 WindowsHeader("Restore now",()=>RestoreWindows(true));
@@ -286,8 +288,7 @@ namespace VantaGlass
             }
             Body.Children.Add(WindowsSample());
             var tabs=Row();
-            foreach(var tab in shellTabs)tabs.Children.Add(Space(Btn(tab,()=>{shellTab=tab;Navigate(15);},false,shellTab==tab),0,0,7));
-            tabs.Children.Add(Btn("Shell styles",()=>Navigate(16)));
+            AddWindowsTabs(tabs);
             FrameworkElement links=shellTab=="Taskbar"?(FrameworkElement)WindowsLink("Taskbar settings","taskbar"):
                 shellTab=="Start menu"?Row(WindowsLink("Start settings","personalization-start"),Space(WindowsLink("Folders","personalization-start-places"),7)):
                 (FrameworkElement)WindowsLink("Colors","colors");

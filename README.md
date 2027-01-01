@@ -1,6 +1,6 @@
-# VantaGlass 2.4.0
+# VantaGlass 2.5.0
 
-**[Download VantaGlass for Windows 11 x64](https://github.com/teja-655/VantaGlass/releases/download/v2.4.0/VantaGlass-2.4.0-win-x64.exe)** · [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.4.0/VantaGlass-2.4.0-win-x64.exe.sha256) · [Portable ZIP and all files](https://github.com/teja-655/VantaGlass/releases/tag/v2.4.0)
+**[Download VantaGlass for Windows 11 x64](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe)** · [EXE checksum](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe.sha256) · [Portable ZIP and all files](https://github.com/teja-655/VantaGlass/releases/tag/v2.5.0)
 
 A Windows desktop with its own live wallpapers, clock, island and customizable dashboard. **One EXE runs the desktop.** No Lite Wallpaper, Rainmeter, administrator setup or account is required. The EXE is unsigned. Windows 11 x64, .NET Framework 4.8 and working Windows media playback are required. Browser wallpapers also use the Windows WebView2 runtime.
 
@@ -14,7 +14,17 @@ A Windows desktop with its own live wallpapers, clock, island and customizable d
 2. Choose **Start desktop** to follow local time or **Play** on a scene to use it immediately. The two 1080p videos and a still are included. Minimize the studio to see your desktop.
 3. Turn on **Start at sign-in** if you want it to resume after login. Use **Stop desktop** to pause the suite, or **Exit and restore** in the tray to close it. Changes saved to Windows have separate undo controls.
 
-## New in 2.4
+## New in 2.5
+
+Open **Taskbar & Start → Live styles** with the desktop player on or off. Try five shapes on the actual Windows taskbar for 30 seconds. With auto-hide on, the shapes become small side notches so you can still reveal the bar. **Draft Midnight Glass** stages dark Windows glass, centered buttons and a search icon. Review it before applying.
+
+![Live styles with five taskbar shapes and Windows Start glass finishes](docs/native.png)
+
+Start controls depend on the Windows renderer. On the tested Windows 11 build, **Dark glass**, **Light glass** and **Accent glass** use the shared Windows transparency setting. Windows controls the strength. The experimental opacity slider on compatible hosts affects the whole menu including text. [Live results and limits](docs/TEST-REPORT.md).
+
+Open **Lock & standby → Choose frame** to pick a frame from a video or export 12 pictures for a Windows lock-screen slideshow. **Preview full screen** plays silent video with optional embers, snow or fireflies. Windows handles sign-in and shows still images or a slideshow. [Lock screen setup](docs/GUIDE.md#standby-and-the-windows-lock-screen).
+
+## Desktop features
 
 ### A dashboard you can rearrange
 
@@ -79,7 +89,7 @@ Use **Save look** to make a .vglass file. Version 2 includes clock faces, sizes,
 | [Taskbar & Start](docs/windows.png) | Preview a change on Windows, check the result, then apply or undo it. See [Windows controls](docs/WINDOWS.md) for build-specific behavior. |
 | [Dock & launcher](docs/dock.png) | Pick from six dock shapes, adjust corners, tint, size, opacity and auto-hide. Style the separate VantaGlass launcher. |
 | [Mouse pointers](docs/pointers.png) | Pick from eight original packs with 17 roles each. Set color, size and animation speed. The arrow, busy and working pointers have 12-frame animations. Try optional click ripples and movement trails. Apply temporarily or export .ani and .cur files. |
-| [Lock & standby](docs/lock.png) | Pick four clock designs, a fixed scene or the current scene, video or still standby, dimming and an idle timer. Confirm separately to synchronize a Windows lock picture. |
+| [Lock & standby](docs/lock.png) | Choose a clock, video, atmospheric effect, dimming and idle delay. Pick a still frame or export a slideshow. Confirm separately to synchronize a Windows lock picture. |
 | [Action wheel](docs/wheel.png) | Customize nine slots with app, folder and system shortcuts. Adjust radius, click or dwell behavior and delay. |
 | [Live stats](docs/stats.png) | Select CPU, RAM, GPU, network, disk, power and time. Choose a layout, placement and refresh interval. Unavailable counters are identified. |
 | [Focus board](docs/focus.png) | Add tasks with Enter, undo a deletion and run a 15–90 minute session. Show a desktop countdown, pause wallpaper motion and track completed sessions today. |
@@ -101,7 +111,7 @@ Enable global shortcuts in Settings. Hold **Ctrl + Alt** and press a key below w
 | F | Focus board | V | Studio |
 | L | Decorative standby | D | Dashboard |
 
-**Standby is a visual display. Use Win + L for actual security.** The Windows lock image is a still and may be restricted by your edition or policy. The latest image stays after exiting. You can change it under Windows Settings → Personalization → Lock screen.
+**Standby is a visual display. Use Win + L for actual security.** Windows can use a still image or a slideshow, subject to device policy. The latest image stays after exiting. You can change it under Windows Settings → Personalization → Lock screen.
 
 ## Playback and compatibility
 
@@ -120,7 +130,7 @@ The optional weather widget sends a user-entered city to [Open-Meteo](https://op
 
 Web scenes store the address and a local preview in the current Windows profile. A saved site can connect whenever selected. Never use private links or credentials. Desktop packs can contain complete original media and metadata. Share only what you have permission to distribute.
 
-Before removal, use **Stop styles** in Shell styles. Turn off sign-in, pointer startup and lock-picture sync. Restore your Windows pointer scheme and use **Taskbar & Start → Undo** for Windows changes you want to reverse. Choose **Exit and restore** before removing the EXE or extracted folder. Keep your preferences and original media if you might use them again. [Read the cleanup and recovery steps](docs/GUIDE.md#restore-windows-or-remove-vantaglass).
+Before removal, use **Stop styles** in Shell styles. Turn off sign-in, pointer startup and lock-picture sync. Restore your Windows pointer scheme and use **Taskbar & Start → Taskbar → Undo** for Windows changes you want to reverse. Choose **Exit and restore** before removing the EXE or extracted folder. Keep your preferences and original media if you might use them again. [Read the cleanup and recovery steps](docs/GUIDE.md#restore-windows-or-remove-vantaglass).
 
 ## Build and verify
 
@@ -128,14 +138,14 @@ On Windows 11 x64, open PowerShell at the root of a source checkout. The build u
 
 ~~~powershell
 .\build.ps1 -Test
-.\build\2.4.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
-.\build\2.4.0\VantaGlass\VantaGlass.exe --test-videos | Out-Host
-.\build\2.4.0\VantaGlass\VantaGlass.exe --test-effects | Out-Host
-.\build\VantaGlass-2.4.0-win-x64.exe --test-standalone | Out-Host
-.\build\VantaGlass-2.4.0-win-x64.exe --test-web | Out-Host
+.\build\2.5.0\VantaGlass\VantaGlass.exe --test-controls | Out-Host
+.\build\2.5.0\VantaGlass\VantaGlass.exe --test-videos | Out-Host
+.\build\2.5.0\VantaGlass\VantaGlass.exe --test-effects | Out-Host
+.\build\VantaGlass-2.5.0-win-x64.exe --test-standalone | Out-Host
+.\build\VantaGlass-2.5.0-win-x64.exe --test-web | Out-Host
 .\build.ps1 -Preview -Package
 ~~~
 
 The tests use temporary files, synthetic data, private cursor handles and offscreen WPF layouts. The optional media checks use the local Windows decoder, thumbnail extractor and transcoder. A restricted session may prevent media access. The package command writes a single EXE, a portable ZIP and both SHA-256 files in **build**.
 
-See the [source](https://github.com/teja-655/VantaGlass/tree/v2.4.0/src), [test suite](https://github.com/teja-655/VantaGlass/tree/v2.4.0/tests), [frame renderer and artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.4.0/artwork/README.md) and [release workflow](https://github.com/teja-655/VantaGlass/blob/v2.4.0/.github/workflows/release.yml). The project is an independent C# and WPF implementation developed with AI assistance. The studio screenshots use demonstration data. [MIT](LICENSE) covers the original project code. The embedded Microsoft WebView2 SDK components carry their own terms. The [artwork terms](MEDIA.md) apply separately to the original AI-generated illustrations and custom motion renders.
+See the [source](https://github.com/teja-655/VantaGlass/tree/v2.5.0/src), [test suite](https://github.com/teja-655/VantaGlass/tree/v2.5.0/tests), [frame renderer and artwork guide](https://github.com/teja-655/VantaGlass/blob/v2.5.0/artwork/README.md) and [release workflow](https://github.com/teja-655/VantaGlass/blob/v2.5.0/.github/workflows/release.yml). The project is an independent C# and WPF implementation developed with AI assistance. The studio screenshots use demonstration data. [MIT](LICENSE) covers the original project code. The embedded Microsoft WebView2 SDK components carry their own terms. The [artwork terms](MEDIA.md) apply separately to the original AI-generated illustrations and custom motion renders.

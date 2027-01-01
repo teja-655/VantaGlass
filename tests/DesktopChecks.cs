@@ -43,7 +43,7 @@ namespace VantaGlass
             TestToggle("Desktop island",()=>o.ShowIsland);
             TestClick("Browse wallpapers");TestAssert(page==0 && TestFind<Button>("Web",Tools).IsEnabled,"gallery");
             TestPage(17);TestClick("Edit times");TestAssert(page==1,"edit schedule");
-            TestPage(17);TestClick("Taskbar & Start");TestAssert(page==15 && shellTab=="Colors & glass","finish editor");
+            TestPage(17);TestClick("Taskbar & Start");TestAssert(page==15 && shellTab=="Live styles","native editor");
             TestClick("Taskbar");TestClick("Material Tint");TestClick("Material color Jade");
             TestAssert(draftInk=="#55EABA" && draftMaterial=="Tint","native taskbar tint");
             TestRange("Material intensity",1,100,()=>draftIntensity);

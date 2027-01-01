@@ -1,13 +1,15 @@
 # Windows taskbar and Start menu
 
-Open **Taskbar & Start** in VantaGlass 2.4.0 to change your Windows account’s own preferences. The wallpaper player can stay off. To keep a single bar on screen, leave **Dock & launcher → VantaGlass dock** and **Shell styles** off.
+Open **Taskbar & Start** in VantaGlass 2.5.0 to change your Windows account’s own preferences. The wallpaper player can stay off. To keep a single bar on screen, leave **Dock & launcher → VantaGlass dock** and **Shell styles** off.
 
-[VantaGlass 2.4.0](../README.md) · [Desktop guide](GUIDE.md) · [Shell styles](STYLES.md) · [Feature comparison](COMPARISON.md) · [Test results and limits](TEST-REPORT.md) · [Control checks](control-checks.md)
+[VantaGlass 2.5.0](../README.md) · [Desktop guide](GUIDE.md) · [Shell styles](STYLES.md) · [Feature comparison](COMPARISON.md) · [Test results and limits](TEST-REPORT.md) · [Control checks](control-checks.md)
 
 Choose the control that matches your goal.
 
 | Goal | Where to go | Test and reverse |
 | --- | --- | --- |
+| Shape the real taskbar | [Live styles](#live-styles) | Select a tile, then **Try shape 30 s**. Choose **Restore shape** or wait. |
+| Choose a Windows Start finish | **Live styles** or **Colors & glass** | Choose a glass preset, review the shared Windows draft and use **Preview 30 s**. |
 | Adjust the Windows layout, color or transparency | **Taskbar & Start**. Open **Colors & glass** for [six finishes](#colors--glass). | **Preview 30 s** tests all draft Windows preferences. **Restore now** cancels the trial. **Undo** reverses tracked saved changes. |
 | Request a clear, frosted or tinted taskbar | **Taskbar → Explorer taskbar material**. [See the material controls](#taskbar-material). | **Try 20 s** tests the material only. Use **End test** or let the trial expire. Choose **Windows → Save material** to remove a saved request. |
 | Draw an edge around the taskbar or Start | [Shell styles](STYLES.md). This is an optional decorative layer. | **Try 45 s** tests the frames. Use **Stop styles** to remove them. |
@@ -17,6 +19,24 @@ The layout sketch uses sample icons. Open the real taskbar and Start menu to jud
 There are **15 Windows preferences with 34 choices** across Taskbar, Start menu and Colors & glass. Some depend on recent Windows updates. The material controls are separate from those preferences.
 
 ![Taskbar and Start editor with a layout sketch and controls for the Windows taskbar](windows.png)
+
+## Live styles
+
+![Native taskbar shapes, Start glass and Midnight Glass](native.png)
+
+**Soft**, **Rounded**, **Capsule**, **Bevel** and **Shelf** trim the taskbar corners that face the desktop. With auto-hide enabled, VantaGlass uses smaller side notches under a continuous reveal strip. Changes are deliberately small. Buttons stay where Windows put them. Leave the separate dock and frames off for a single bar.
+
+1. Exit other stylers. Open **Taskbar & Start → Live styles**. Choose a shape and select **Try shape 30 s**. Move to the screen edge if auto-hide is on.
+2. Keep a shape only if the controls remain easy to reach. **Keep shape** lasts until you restore it or exit the app. Close the studio to leave it running in the tray. To try another shape, restore the first one.
+3. Use **Restore shape** or the tray action **Restore taskbar shape and Start opacity**. After a crash the next launch checks the local recovery record against the same Explorer process, window and region. If you change monitors, change auto-hide or another tool takes over, the app releases its shape. Ambiguous layouts and preexisting custom regions can block the test.
+
+### Start menu glass
+
+On a system-managed Start surface, select **Dark glass**, **Light glass** or **Accent glass**. These stage a change under **Colors & glass**. Use **Check again** after a Windows update. If the option is already in effect there may be no draft to apply. Transparency depends on Windows including accessibility and power policies. There is no separate background opacity control on this renderer.
+
+If Windows exposes a candidate for whole-window opacity, choose 75–99%, select **Try Start 30 s** and open Start. This experimental effect fades icons and text too. **Keep opacity** requires a confirmed Windows reading and lasts for the current session. If a trial fails, use **Windows glass**. The studio never changes the Start menu contents to simulate this effect.
+
+**Draft Midnight Glass** selects dark Windows mode, transparency on, accent fill off, centered alignment and a Search icon where supported. It preserves unrelated draft items, including auto-hide and Start size. Restore live effects first, then review every pending tab before applying. **Restore both** and **Reset live shape** release temporary effects. **Undo** on a Windows preferences tab handles saved changes.
 
 ## Try one change first
 
@@ -83,7 +103,7 @@ VantaGlass leaves individual Windows pins, pin folders, Recent or Recommended it
 
 ### Colors & glass
 
-Select **Desktop setup → Taskbar & Start** to open this tab directly. **Taskbar and Start finish** offers six combinations. **Dark glass** and **Light glass** pair the corresponding Windows mode with transparency and no accent. **Accent glass** uses dark mode, transparency and the current Windows accent. **Dark solid**, **Light solid** and **Accent solid** use the same combinations with transparency turned off.
+Select **Desktop setup → Taskbar & Start → Colors & glass**. **Taskbar and Start finish** offers six combinations. **Dark glass** and **Light glass** pair the corresponding Windows mode with transparency and no accent. **Accent glass** uses dark mode, transparency and the current Windows accent. **Dark solid**, **Light solid** and **Accent solid** use the same combinations with transparency turned off.
 
 ![Windows finishes with scene matching and current accent display](finishes.png)
 
@@ -123,8 +143,10 @@ Failed restorations keep their entries for retry. An unreadable journal pauses n
 
 ## Implementation and compatibility
 
-The [Windows editor](https://github.com/teja-655/VantaGlass/blob/v2.4.0/src/WindowsStudio.cs) and [preference journal](https://github.com/teja-655/VantaGlass/blob/v2.4.0/src/WindowsPreferences.cs) manage the preview and recovery cycle. [Windows finishes](https://github.com/teja-655/VantaGlass/blob/v2.4.0/src/WindowsFinishes.cs) use this same journal. [Taskbar materials](https://github.com/teja-655/VantaGlass/blob/v2.4.0/src/TaskbarMaterial.cs) use the separate temporary [native appearance controls](https://github.com/teja-655/VantaGlass/blob/v2.4.0/src/NativeStyle.cs). The shell owns the final rendering. VantaGlass does not inject an extension or restart Explorer.
+The [taskbar shape engine](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/NativeTaskbarShape.cs) sets and reads back the [window region](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowrgn). The [Start trial](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/StartGlass.cs) checks window ownership, session, system image, visibility, foreground and [extended styles](https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles) before attempting a temporary [layered window](https://learn.microsoft.com/en-us/windows/win32/winmsg/using-windows#using-layered-windows). VantaGlass skips windows that draw without a redirection bitmap. This is a compatibility choice. Readback alone cannot prove which pixels a compositor shows.
+
+The [Windows editor](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/WindowsStudio.cs) and [preference journal](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/WindowsPreferences.cs) manage the preview and recovery cycle. [Windows finishes](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/WindowsFinishes.cs) use this same journal. [Taskbar materials](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/TaskbarMaterial.cs) use the separate temporary [native appearance controls](https://github.com/teja-655/VantaGlass/blob/v2.5.0/src/NativeStyle.cs). The shell owns the final rendering. VantaGlass does not inject an extension or restart Explorer.
 
 - **Auto-hide** uses the documented Windows shell messages for [reading taskbar state](https://learn.microsoft.com/en-us/windows/win32/shell/abm-getstate) and [setting it](https://learn.microsoft.com/en-us/windows/win32/shell/abm-setstate). The edge label uses [the taskbar position query](https://learn.microsoft.com/en-us/windows/win32/shell/abm-gettaskbarpos).
 - **Other controls** use a fixed list of current-account DWORD preferences under `Software\Microsoft\Windows\CurrentVersion` in Start, Explorer, Search and Themes. These value names are implementation details that can change with Windows. VantaGlass sends a [settings change notification](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-settingchange) after a successful batch. The notification cannot guarantee an immediate redraw.
-- **Build checks** estimate whether the newer Start controls and taskbar size are available. Version 2.4.0 offers those controls for builds 26300 and above, or builds 26100 through 26299 with an update revision of at least 9000. This threshold is a VantaGlass estimate. A Windows feature can still be unavailable on a qualifying build. Compare your Windows Settings page with the [release test report](TEST-REPORT.md). The [automated recovery tests](https://github.com/teja-655/VantaGlass/blob/v2.4.0/tests/WindowsChecks.cs) use a temporary journal and simulated Windows preferences.
+- **Build checks** estimate whether the newer Start controls and taskbar size are available. Version 2.5.0 offers those controls for builds 26300 and above, or builds 26100 through 26299 with an update revision of at least 9000. This threshold is a VantaGlass estimate. A Windows feature can still be unavailable on a qualifying build. Compare your Windows Settings page with the [release test report](TEST-REPORT.md). The [automated recovery tests](https://github.com/teja-655/VantaGlass/blob/v2.5.0/tests/WindowsChecks.cs) use a temporary journal and simulated Windows preferences.

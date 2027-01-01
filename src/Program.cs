@@ -11,7 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Forms=System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("2.5.0.0")]
 [assembly:System.Reflection.AssemblyTitle("VantaGlass")]
 [assembly:System.Reflection.AssemblyProduct("VantaGlass")]
 namespace VantaGlass
@@ -115,7 +115,7 @@ namespace VantaGlass
                 if(quitting) return;
                 e.Cancel=true;
                 if(packBusy){Say("Finish transferring the desktop before closing.");return;}
-                if(o.RunEdges || TryingEdges || TryingMaterial || previewActive || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
+                if(shapes.Active || startGlass.Running || o.RunEdges || TryingEdges || TryingMaterial || previewActive || busyVideo || o.ClockOnly || o.Enabled || finish.HasValue || remaining>TimeSpan.Zero || style.PointersActive) {EndPreview();win.Hide();}
                 else Quit();
             };
             win.StateChanged+=delegate {if(win.WindowState==WindowState.Minimized)EndPreview();};
@@ -132,6 +132,7 @@ namespace VantaGlass
             menu.Items.Add("Action wheel",null,delegate{Command("wheel");});
             menu.Items.Add("Play / pause",null,delegate{Command("pause");});
             menu.Items.Add("Start / stop desktop",null,delegate{ToggleDesktop();});
+            menu.Items.Add("Restore taskbar shape and Start opacity",null,delegate{ReleaseNativeStyles();});
             menu.Items.Add("Stop shell styles",null,delegate{StopEdges();});
             menu.Items.Add("Exit and restore",null,delegate{Quit();});
             tray=new Forms.NotifyIcon {Text="VantaGlass",Icon=icon,ContextMenuStrip=menu,Visible=true};
@@ -149,6 +150,7 @@ namespace VantaGlass
             else if(!styles && !windows && !o.Enabled && !o.ClockOnly && Store.Warning=="")Say("Start desktop runs your schedule. Select a scene to play it immediately.");
             if(Store.Warning!="") Say(Store.Warning);
             RecoverWindows();
+            StartNativeStyles();
             pulse.Interval=TimeSpan.FromSeconds(1);
             pulse.Tick+=delegate{Tick();};
             pulse.Start();
@@ -171,7 +173,7 @@ namespace VantaGlass
         {
             if(quitting)return;
             quitting=true;
-            pulse.Stop();CloseCommandDeck();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
+            pulse.Stop();DisposeNativeStyles();CloseCommandDeck();CloseDashboard();surfaces.Dispose();EndWindowsTrial();StopPointerSample();
             if(glow!=null)glow.Close();
             foreach(var p in extras)p.Dispose();
             otherAudio.Dispose();
@@ -290,6 +292,7 @@ namespace VantaGlass
         {
             var now=DateTime.Now;
             WindowsTick();
+            ShapeTick();
             MaterialTick();
             if(page==17 && win.IsVisible)UpdateHome();
             if(TryingEdges || page==16)SurfaceStatus();

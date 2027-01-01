@@ -13,6 +13,7 @@ namespace VantaGlass
         internal static int Run(bool render)
         {
             int count=EngineChecks.Run()+ModelChecks.Run()+WidgetChecks.Run()+PointerChecks.Run()+WindowsChecks.Run()+FolderChecks.Run()+SurfaceChecks.Run()+DashboardChecks.Run()+DesktopChecks.Run();
+            count+=NativeTaskbarShapeTests.Run()+StartGlassTests.Run()+LockFrameTests.Run();
             count+=DesktopPackTests.Run()+WindowsFinishTests.Run()+CommandDeckChecks.Run(render)+WebSceneTests.Run()+MaterialChecks.Run();
             var options=new Options();
             if(Options.Faces.Length!=6 || options.Scale!=1.5)throw new InvalidOperationException("Clock preset defaults");
@@ -71,6 +72,7 @@ namespace VantaGlass
                     o.Tasks.Add(new WorkItem{Title="Plan tomorrow’s session"});
                     o.Tasks.Add(new WorkItem{Title="Pick a night scene",Done=true});
                 }
+                if(i==15)shellTab="Taskbar";
                 Navigate(i);
                 view.Measure(new Size(1124,734));view.Arrange(new Rect(0,0,1124,734));view.UpdateLayout();
                 if(Body.Children.Count==0 || Body.ActualWidth<840 || Get<TextBlock>("Heading").Text!=pages[i])
@@ -84,12 +86,14 @@ namespace VantaGlass
                 count++;
             }
             if(render){
-                OpenWindowsFinishes();
-                view.Measure(new Size(1124,734));view.Arrange(new Rect(0,0,1124,734));view.UpdateLayout();
-                var image=new RenderTargetBitmap(1124,734,96,96,PixelFormats.Pbgra32);
-                image.Render(view);
-                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
-                using(var output=File.Create(Path.Combine(folder,"finishes.png")))encoder.Save(output);
+                foreach(var name in new[]{"native","finishes"}){
+                    if(name=="native"){testSystemStart=true;OpenNativeStudio();}else OpenWindowsFinishes();
+                    view.Measure(new Size(1124,734));view.Arrange(new Rect(0,0,1124,734));view.UpdateLayout();
+                    var image=new RenderTargetBitmap(1124,734,96,96,PixelFormats.Pbgra32);
+                    image.Render(view);
+                    var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
+                    using(var output=File.Create(Path.Combine(folder,name+".png")))encoder.Save(output);
+                }
             }
             if(Parse("07:00")!=420 || Parse("20:00")!=1200)throw new InvalidOperationException("Schedule parser");
             SetTimer(false);

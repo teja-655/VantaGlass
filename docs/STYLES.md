@@ -1,6 +1,6 @@
-# Optional shell frames in VantaGlass 2.4.0
+# Optional shell frames in VantaGlass 2.5.0
 
-**Leave Shell styles off for a single Windows bar with no extra outline.** Use [Colors & glass](WINDOWS.md#colors--glass) for the Windows taskbar and Start finish, or [Explorer taskbar material](WINDOWS.md#taskbar-material) for a 20-second trial of Clear, Frost or Tint on the bar itself. These controls work in VantaGlass without a separate styling utility.
+**Leave Shell styles off for a single Windows bar with no extra outline.** Use [Live styles](WINDOWS.md#live-styles) for real Explorer corners or auto-hide notches. Use [Colors & glass](WINDOWS.md#colors--glass) for the Windows taskbar and Start finish, or [Explorer taskbar material](WINDOWS.md#taskbar-material) for a 20-second trial of Clear, Frost or Tint on the bar itself. These controls work in VantaGlass without a separate styling utility.
 
 [Desktop guide](GUIDE.md) · [Native Windows controls](WINDOWS.md) · [Feature comparison](COMPARISON.md) · [Test report](TEST-REPORT.md)
 
@@ -69,4 +69,4 @@ Under **Color & glow**, choose **Scene** for the active VantaGlass scene accent,
 
 **Reset draft** reloads your saved choices. **Stop styles** removes the frames immediately and keeps them off on the next launch. The tray menu has the same action under **Stop shell styles**. To use the saved design again, choose **Reset draft → Apply styles**.
 
-Closing the studio while frames are running can leave VantaGlass active in the tray. **Exit and restore** removes the frames for the session. Applied styles resume when you next launch VantaGlass unless you stopped them first. To reverse saved Windows layout changes separately, use **Taskbar & Start → Undo**. To release a saved bar material, go to **Taskbar & Start → Taskbar → Explorer taskbar material** and select **Windows → Save material**.
+Closing the studio while frames are running can leave VantaGlass active in the tray. **Exit and restore** removes the frames for the session. Applied styles resume when you next launch VantaGlass unless you stopped them first. To reverse saved Windows layout changes separately, use **Taskbar & Start → Taskbar → Undo**. To release a saved bar material, go to **Taskbar & Start → Taskbar → Explorer taskbar material** and select **Windows → Save material**.

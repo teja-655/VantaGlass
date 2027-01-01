@@ -1,6 +1,6 @@
 # Your first VantaGlass desktop
 
-[Standalone download](https://github.com/teja-655/VantaGlass/releases/download/v2.4.0/VantaGlass-2.4.0-win-x64.exe) · [Release files](https://github.com/teja-655/VantaGlass/releases/tag/v2.4.0) · [User guide](GUIDE.md) · [Windows editor](WINDOWS.md) · [Test report](TEST-REPORT.md)
+[Standalone download](https://github.com/teja-655/VantaGlass/releases/download/v2.5.0/VantaGlass-2.5.0-win-x64.exe) · [Release files](https://github.com/teja-655/VantaGlass/releases/tag/v2.5.0) · [User guide](GUIDE.md) · [Windows editor](WINDOWS.md) · [Test report](TEST-REPORT.md)
 
 ## One file on a new PC
 
@@ -41,6 +41,10 @@ On the destination PC, open the EXE, choose **Import desktop** and select the `.
 | Island appearance, named actions, power, motion and color settings | Device audio choices, active media, launcher layout and widget data |
 
 Videos are limited to 256 MiB each and images to 32 MiB each. Video imports need a valid poster. Browser scenes cannot be included. A hash helps detect changes, but cannot establish trust in the source. The app verifies the format and media, then stores extracted items under a new **Packs** folder inside the local app profile. Imported scenes do not require the sending computer.
+
+## Personalize Windows on the new computer
+
+Open **Taskbar & Start → Live styles** on the destination. Try a shape, or select **Draft Midnight Glass** for dark glass, centered icons and a compact Search button. These settings stay on the device. [Windows guide](WINDOWS.md#live-styles). To use a video on standby or export its pictures for Windows, follow the [lock screen steps](GUIDE.md#standby-and-the-windows-lock-screen).
 
 ## First things to check if you see a still
 

@@ -5,7 +5,7 @@ try {
  $fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
  $compiler=Join-Path $fx 'csc.exe'
  if(!(Test-Path $compiler)){throw '64-bit Windows and .NET Framework 4.8 are required.'}
- $dest=Join-Path $PSScriptRoot 'build\2.4.0\VantaGlass'
+ $dest=Join-Path $PSScriptRoot 'build\2.5.0\VantaGlass'
  [void](New-Item -Path "$dest\media" -ItemType Directory -Force)
  $files='Crimson-Eclipse.png','Crimson-Eclipse-Live.mp4','Midnight-Sakura.png','Midnight-Sakura-Live.mp4','Sakura-Crossing.png'
  foreach($file in $files){Copy-Item -LiteralPath "media\$file" -Destination "$dest\media"}
@@ -19,7 +19,7 @@ try {
  foreach($assembly in 'System.Runtime','System.Runtime.WindowsRuntime','System.Runtime.InteropServices.WindowsRuntime'){
   $options+="/reference:$fx\$assembly.dll"
  }
- foreach($assembly in 'Windows.Foundation','Windows.Storage','Windows.System','Windows.Media','Windows.UI'){
+ foreach($assembly in 'Windows.Foundation','Windows.Storage','Windows.System','Windows.Media','Windows.Graphics','Windows.UI'){
   $options+="/reference:$env:windir\System32\WinMetadata\$assembly.winmd"
  }
  foreach($item in Get-ChildItem 'src\*.xaml'){$options+="/resource:$($item.FullName),$($item.Name)"}
@@ -29,7 +29,7 @@ try {
  & $compiler @options
  if($LASTEXITCODE -ne 0){throw 'Build failed.'}
  foreach($file in 'LICENSE','MEDIA.md','README.md'){if(Test-Path $file){Copy-Item -LiteralPath $file -Destination $dest}}
- $single=Join-Path $PSScriptRoot 'build\VantaGlass-2.4.0-win-x64.exe'
+ $single=Join-Path $PSScriptRoot 'build\VantaGlass-2.5.0-win-x64.exe'
  $standalone=@('/nologo',"/out:$single")
  foreach($file in $files){$standalone+="/resource:media\$file,vg.media/$file"}
  foreach($look in $looks){$standalone+="/resource:looks\$look,vg.looks/$look"}
@@ -53,13 +53,13 @@ try {
   if($LASTEXITCODE -ne 0){throw 'Screenshot check failed.'}
  }
  if($Package){
-  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.4.0-win-x64.zip'
+  $zip=Join-Path $PSScriptRoot 'build\VantaGlass-2.5.0-win-x64.zip'
   # Explicit allowlist prevents accidental inclusion of private imports and old build products.
   $bundle=@('VantaGlass.exe','LICENSE','README.md','MEDIA.md')
   foreach($file in $files){$bundle+='media/'+$file}
   foreach($look in $looks){$bundle+='looks/'+$look}
   [void](New-Item -Path "$dest\docs" -ItemType Directory -Force)
-  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules','windows','styles','setup','dashboard','dashboard-edit','finishes'){
+  foreach($page in 'studio','schedule','clock','island','pointers','focus','settings','dock','widgets','lock','wheel','display','playlist','stats','rules','windows','styles','setup','dashboard','dashboard-edit','finishes','native'){
    Copy-Item -LiteralPath "docs\$page.png" -Destination "$dest\docs"
    $bundle+="docs/$page.png"
   }

@@ -43,6 +43,7 @@ namespace VantaGlass
                         CheckGrade();
                         await CheckGif(root);
                         await CheckVideo(root);
+                        await LockFrameTests.Media();
                         if(!timedOut)result=0;
                     }
                     catch(Exception ex){Console.WriteLine("FAIL "+ex);}

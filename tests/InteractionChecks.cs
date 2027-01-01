@@ -132,6 +132,7 @@ namespace VantaGlass
             TestPlaybackControls();
             TestStatsAndRules();
             TestSavedControls();
+            TestNativeStudio();
             TestShellEditor();
             TestWindowsFinishes();
             TestFrames();
@@ -534,6 +535,12 @@ namespace VantaGlass
             TestClick("Off"); TestClick("Follow");
             TestAssert(LockScene.Id == Active.Id && o.IdleMinutes == 0, "follow source");
             TestToggle("Play video scenes", () => !o.StillLock);
+            TestAssert(TestFind<Button>("Choose frame").IsEnabled == (LockScene.Video && LockScene.Available), "video-only frame picker");
+            foreach (var effect in Options.Atmospheres)
+            {
+                TestClick(effect);
+                TestAssert(o.StandbyAtmosphere == effect, "ambient effect " + effect);
+            }
             foreach (var face in new[] { "Classic", "Minimal", "Cinema", "Stack" })
             {
                 TestClick(face); TestAssert(o.LockFace == face, face);
@@ -712,9 +719,51 @@ namespace VantaGlass
             TestClick("Discard", Tools);
         }
 
+        bool testSystemStart;
+        void TestNativeStudio()
+        {
+            OpenNativeStudio();
+            TestPage(15);
+            TestAssert(shellTab=="Live styles" && !TestFind<Button>("Keep shape").IsEnabled &&
+                !TestFind<Button>("Keep opacity").IsEnabled, "no unverified session effects");
+            foreach(var name in NativeTaskbarShape.Styles)
+            {
+                TestClick("Shape "+name);
+                TestAssert(shapeDraft==name && !shapes.Active && !shapeTrial.IsRunning,"select "+name);
+            }
+            TestClick("Try shape 30 s");
+            TestRange("Start opacity",75,99,()=>opacityDraft);
+            foreach(int preset in new[]{80,95,88})
+            {
+                TestClick("Start opacity "+preset);
+                TestAssert(opacityDraft==preset,"opacity preset "+preset);
+            }
+            TestClick("Try Start 30 s");
+            TestClick("Restore both",Tools);
+            TestAssert(!startGlass.Running && !shapes.Active && !glassPulse.IsEnabled && changes==null, "test isolation");
+            testSystemStart=true;
+            foreach(var finish in WindowsFinish.All.Where(x=>x.Transparent==1)){
+                OpenNativeStudio();TestClick("Check again");TestClick("Draft "+finish.Name);
+                TestAssert(shellTab=="Colors & glass" && finish.Matches(WindowsValue) &&
+                    staged.Keys.All(x=>ShellOption.For(x).Group==ShellOption.Colors) && changes==null,"supported finish "+finish.Name);
+                if(staged.Count>0)TestClick("Discard",Tools);
+            }
+            testSystemStart=false;
+            TestClick("Taskbar");TestClick("Alignment Left");
+            TestClick("Live styles");TestClick("Windows glass",Tools);
+            TestAssert(shellTab=="Colors & glass" && staged.Count==1 && WindowsValue("TaskbarAl")==0, "keep draft through live tabs");
+            TestClick("Discard",Tools);
+            TestClick("Taskbar");TestClick("Auto-hide On");
+            TestClick("Live styles");TestClick("Draft Midnight Glass");
+            TestAssert(shellTab=="Colors & glass" && WindowsFinish.All[0].Matches(WindowsValue) &&
+                WindowsValue("TaskbarAl")==1 && WindowsValue("SearchboxTaskbarMode")==1 &&
+                WindowsValue("AutoHide")==1 && changes==null, "Midnight Glass preserves the separate auto-hide draft");
+            TestClick("Discard",Tools);
+        }
+
         void TestShellEditor()
         {
-            TestPage(15);
+            shellTab="Taskbar";TestPage(15);
             TestAssert(!TestFind<Button>("Apply", Tools).IsEnabled && !TestFind<Button>("Undo", Tools).IsEnabled, "clean draft");
             TestClick("Refresh", Tools);
             foreach (var tab in shellTabs)

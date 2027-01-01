@@ -1,12 +1,12 @@
 # How VantaGlass tests its controls
 
-The 2.4.0 interaction suite passed **674 assertions** across 18 studio editors on a Windows laptop. It raised **535 button clicks**, exercised **74 slider endpoints** and made **15 text edits**. These counts include repeated actions such as toggling a preference twice or using a calculator keypad. The counts measure interactions. Several clicks can belong to one feature.
+The 2.5.0 interaction suite passed **699 assertions** across 18 studio editors on a Windows laptop. It raised **570 button clicks**, exercised **76 slider endpoints** and made **15 text edits**. These counts include repeated actions such as toggling a preference twice or using a calculator keypad. The counts measure interactions. Several clicks can belong to one feature.
 
 The **Shell styles** and **Taskbar & Start** UI tests stop at the draft. A separate drawing suite checks rendered pixels and simulated Windows panel positions. A separate suite checks undo with simulated Windows preferences. See [Windows integration](WINDOWS.md) and the [release test report](TEST-REPORT.md) for the Windows tests and live observations.
 
 ## Repeat the checks
 
-1. Download the [Windows release](https://github.com/teja-655/VantaGlass/releases/tag/v2.4.0), verify it and extract the entire ZIP as described in the [setup guide](GUIDE.md#download-and-check-the-app).
+1. Download the [Windows release](https://github.com/teja-655/VantaGlass/releases/tag/v2.5.0), verify it and extract the entire ZIP as described in the [setup guide](GUIDE.md#download-and-check-the-app).
 2. Open PowerShell in the directory containing the extracted executable. Run the following commands.
 
 ~~~powershell
@@ -18,7 +18,7 @@ The app prints a summary on success. A failing assertion stops the run and gives
 
 ## What the suite does
 
-The [test source](https://github.com/teja-655/VantaGlass/blob/v2.4.0/tests/InteractionChecks.cs) creates a hidden WPF studio with fresh sample settings. It locates controls by their accessibility names and raises WPF events in the app. It checks the resulting settings, labels, navigation, validation messages and command callbacks. The settings round trip uses a private temporary directory that the test removes on exit.
+The [test source](https://github.com/teja-655/VantaGlass/blob/v2.5.0/tests/InteractionChecks.cs) creates a hidden WPF studio with fresh sample settings. It locates controls by their accessibility names and raises WPF events in the app. It checks the resulting settings, labels, navigation, validation messages and command callbacks. The settings round trip uses a private temporary directory that the test removes on exit.
 
 | Editor | Behaviors exercised |
 | --- | --- |
@@ -33,10 +33,10 @@ The [test source](https://github.com/teja-655/VantaGlass/blob/v2.4.0/tests/Inter
 | Focus board | Select durations, start, pause, resume, reset and simulate completion. Reject blank tasks, complete, reopen, delete and undo after inserting another item. Preserve an unsent draft when the timer expires. |
 | Settings | Test an inactive wallpaper reload, playback preferences, all three battery modes, shortcuts preference and standby navigation. |
 | Shell styles | Check six pairs, six frames for each surface, Off, Auto and manual fitting, the companion option, eight accent choices, all nine sliders, optional windows, battery mode, reset, empty styles and navigation to the Windows layout. |
-| Taskbar & Start | Select all 34 choices across 15 preferences. Stage and compare the four layout presets. Check the draft, associated previous values, reset and discard, mode and accent dependencies, the empty menu guard and the states of the Preview and Apply buttons. |
+| Taskbar & Start | Choose every real shape draft, test the opacity slider and presets, check three system glass alternatives and confirm Midnight Glass preserves a separate auto-hide draft. Select all 34 choices across 15 preferences. Stage and compare the four layout presets. Check the draft, associated previous values, reset and discard, mode and accent dependencies, the empty menu guard and the states of the Preview and Apply buttons. |
 | Dock & launcher | Select six shapes, edge, alignment, accent and four launcher themes. Exercise size, opacity, rounding, spacing, glow, compact mode, outline, floating, clock, search, stacking, auto-hide, maximized behavior and folder visibility. The general self-test separately exercises Quick controls including source selection, layout and button assignments. |
 | Widgets | Verify gallery counts by group, hide, show, remove and undo. Add a Remote work pack, check for duplicates, undo the pack and exercise the meeting planner. Test tally, checklist, timer completion and restart, stopwatch, calculator error recovery, flashcards, habit check-in and recorded shortcut commands. |
-| Lock & standby | Check fixed and following scenes, idle delay, video preference, four clock layouts, size, dimming, time, date and battery. Verify lock-picture synchronization stays off. |
+| Lock & standby | Check fixed and following scenes, idle delay, video preference, frame button availability, all atmosphere choices, four clock layouts, size, dimming, time, date and battery. Verify lock-picture synchronization stays off. |
 | Action wheel | Select each of nine slots, reassign the center, adjust radius and dwell behavior, then reset. |
 | Display & audio | Test framing, rotations, fade times, speed, five image adjustments, reset, four monitor modes, secondary scene choice, mute options and wallpaper volume. |
 | Playlists | Clear, add, remove, select all, reorder, guard against invalid movement, set interval limits, toggle shuffle, advance once and switch between playlist, Windows theme and schedule. Check folder mode, nested folder consent, all media filters, disabled navigation for an empty folder and Forget. The folder scanner has separate tests with temporary files. |

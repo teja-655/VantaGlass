@@ -131,7 +131,7 @@ namespace VantaGlass
             var tools=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};
             tools.Children.Add(Space(HomeShortcut("Dashboard","Media and shortcuts","\uE80F",ShowCommandDeck),0,0,6));
             tools.Children.Add(Space(HomeShortcut("Browser wallpaper","Web scenes and URLs","\uE774",OpenWebScenes),3,0,3));
-            tools.Children.Add(Space(HomeShortcut("Taskbar & Start","Windows colors and glass","\uE790",OpenWindowsFinishes),6));
+            tools.Children.Add(Space(HomeShortcut("Taskbar & Start","Shapes and transparency","\uE790",OpenNativeStudio),6));
             Body.Children.Add(Space(tools,0,10,0,10));
             var toggles=Row(Text("Glass clock",14,ink,true),Space(Switch("Desktop clock",o.ShowClock,x=>o.ShowClock=x),10),
                 Space(Text("Dynamic island",14,ink,true),25),Space(Switch("Desktop island",o.ShowIsland,x=>o.ShowIsland=x),10),
